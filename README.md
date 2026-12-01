@@ -43,23 +43,11 @@ PROJECT_INTERN_API/
 
 ## Running Backend & Frontend Separately
 
-### 1. Start Backend (`backend/` on port `8081`)
-```powershell
-cd backend
-$env:DB_URL="jdbc:postgresql://localhost:5432/user_management_db"
-$env:DB_USERNAME="postgres"
-$env:DB_PASSWORD="your_postgres_password"
-mvn spring-boot:run
-```
+### 1. Start Backend (`backend/` on Eclipse Tomcat port `8060` with `/app`)
+Import `backend/` as an Existing Maven Project in Eclipse and run on Apache Tomcat v10.1 (`http://localhost:8060/app`).
 
-### 2. Start Frontend (`frontend/` on port `3000` or Live Server)
-Using Python:
-```powershell
-cd frontend
-python -m http.server 3000
-```
-Or open `frontend/index.html` with **VS Code Live Server**.
-Then visit: `http://localhost:3000` (it automatically connects to backend at `http://localhost:8081`).
+### 2. Start Frontend (`frontend/` on port `3000`)
+Then visit: `http://localhost:3000` (it automatically connects to backend at `http://localhost:8060/app`).
 
 ---
 
@@ -83,11 +71,11 @@ CREATE TABLE IF NOT EXISTS users (
 
 | Method | Endpoint | Description | Status Codes |
 |---|---|---|---|
-| `GET` | `/` | Application running status | `200` |
+| `GET` | `/` | Retrieve all registered users | `200` |
+| `POST` | `/` | Create user (`name`, `email`, `age`) | `201`, `400`, `409` |
+| `GET` | `/{id}` | Retrieve user by ID | `200`, `404` |
+| `PUT` | `/{id}` | Update user (`name`, `email`, `age`) | `200`, `400`, `404`, `409` |
+| `DELETE` | `/{id}` | Delete user by ID | `200`, `404` |
+| `GET` | `/status` | Application running status | `200` |
 | `GET` | `/health` | App & PostgreSQL DB health check (`SELECT 1`) | `200`, `503` |
 | `GET` | `/api/info` | App name, version, environment, Java version | `200` |
-| `GET` | `/api/users` | Retrieve all registered users | `200` |
-| `POST` | `/api/users` | Create user (`name`, `email`, `age`) | `201`, `400`, `409` |
-| `GET` | `/api/users/{id}` | Retrieve user by ID | `200`, `404` |
-| `PUT` | `/api/users/{id}` | Update user (`name`, `email`, `age`) | `200`, `400`, `404`, `409` |
-| `DELETE` | `/api/users/{id}` | Delete user by ID | `200`, `404` |

@@ -8,8 +8,8 @@ import java.util.Map;
 @RestController
 public class RootController {
 
-    @GetMapping("/")
-    public Map<String, String> root() {
+    @GetMapping("/status")
+    public Map<String, String> status() {
         return Map.of("status", "running", "service", "user-api");
     }
 }

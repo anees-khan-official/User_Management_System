@@ -32,13 +32,35 @@ $('#themeToggle').addEventListener('click', () => {
 });
 
 /* ── API Client ── */
-const API_BASE = window.location.port === '8081' ? '' : 'http://localhost:8081';
+const API_BASE = window.location.port === '8060' ? '/app' : 'http://localhost:8060/app';
+let USERS_PATH = null;
 
 async function api(path, options) {
   const res = await fetch(API_BASE + path, options);
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const body = isJson ? await res.json() : null;
   return { ok: res.ok, status: res.status, body };
+}
+
+async function resolveUsersPath() {
+  if (USERS_PATH) return USERS_PATH;
+  try {
+    const r = await api('/');
+    if (r.ok && Array.isArray(r.body)) {
+      USERS_PATH = '/';
+      return USERS_PATH;
+    }
+  } catch {
+    // fallback below
+  }
+  USERS_PATH = '/api/users';
+  return USERS_PATH;
+}
+
+async function usersApi(subPath = '', options) {
+  const base = await resolveUsersPath();
+  const fullPath = base === '/' ? (subPath || '/') : base + subPath;
+  return api(fullPath, options);
 }
 
 /* ── Toast Notifications ── */
@@ -165,7 +187,7 @@ async function loadDashboardUsers(statUsersEl) {
   const tbody = $('#dashUsersBody');
 
   try {
-    const r = await api('/api/users');
+    const r = await usersApi();
     loading.classList.add('hidden');
 
     if (!r.ok || !Array.isArray(r.body)) {
@@ -227,7 +249,7 @@ async function loadUsers() {
   loading.classList.remove('hidden');
 
   try {
-    const r = await api('/api/users');
+    const r = await usersApi();
     loading.classList.add('hidden');
 
     if (!r.ok || !Array.isArray(r.body)) {
@@ -358,7 +380,7 @@ $('#addUserForm').addEventListener('submit', async (e) => {
   btn.textContent = 'Saving…';
 
   try {
-    const r = await api('/api/users', {
+    const r = await usersApi('', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, age })
@@ -409,7 +431,7 @@ window.viewUser = async function (id) {
   body.innerHTML = '<div class="loading-box">Fetching user details…</div>';
 
   try {
-    const r = await api('/api/users/' + encodeURIComponent(id));
+    const r = await usersApi('/' + encodeURIComponent(id));
     if (r.ok && r.body) {
       const u = r.body;
       body.innerHTML = `
@@ -478,7 +500,7 @@ window.openEditUser = async function (id) {
   $('#editModal').classList.remove('hidden');
 
   try {
-    const r = await api('/api/users/' + encodeURIComponent(id));
+    const r = await usersApi('/' + encodeURIComponent(id));
     if (r.ok && r.body) {
       $('#editName').value = r.body.name || '';
       $('#editEmail').value = r.body.email || '';
@@ -520,7 +542,7 @@ $('#editUserForm').addEventListener('submit', async (e) => {
   btn.textContent = 'Saving…';
 
   try {
-    const r = await api('/api/users/' + encodeURIComponent(editingUserId), {
+    const r = await usersApi('/' + encodeURIComponent(editingUserId), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, age })
@@ -581,7 +603,7 @@ $('#confirmDeleteBtn').addEventListener('click', async () => {
   btn.textContent = 'Deleting…';
 
   try {
-    const r = await api('/api/users/' + encodeURIComponent(id), { method: 'DELETE' });
+    const r = await usersApi('/' + encodeURIComponent(id), { method: 'DELETE' });
     if (r.ok) {
       toast('User deleted');
       closeConfirmModal();
