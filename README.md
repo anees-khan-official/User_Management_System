@@ -89,4 +89,5 @@ CREATE TABLE IF NOT EXISTS users (
 | `GET` | `/api/users` | Retrieve all registered users | `200` |
 | `POST` | `/api/users` | Create user (`name`, `email`, `age`) | `201`, `400`, `409` |
 | `GET` | `/api/users/{id}` | Retrieve user by ID | `200`, `404` |
+| `PUT` | `/api/users/{id}` | Update user (`name`, `email`, `age`) | `200`, `400`, `404`, `409` |
 | `DELETE` | `/api/users/{id}` | Delete user by ID | `200`, `404` |

@@ -16,6 +16,21 @@ const PAGE_TITLES = {
   'app-info': 'Application Info'
 };
 
+/* ── Theme (Light / Dark Mode) ── */
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const btn = $('#themeToggle');
+  if (btn) btn.textContent = theme === 'dark' ? '☀' : '☽';
+  localStorage.setItem('ums_theme', theme);
+}
+
+applyTheme(localStorage.getItem('ums_theme') || 'light');
+
+$('#themeToggle').addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+});
+
 /* ── API Client ── */
 const API_BASE = window.location.port === '8081' ? '' : 'http://localhost:8081';
 
@@ -56,7 +71,7 @@ $('#menuToggle').addEventListener('click', () => {
 backdrop.addEventListener('click', closeSidebar);
 
 function showPage(pageName) {
-  $$('.nav-item').forEach(btn => {
+  $$('.nav-item, .bottom-nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.page === pageName);
   });
   $$('.page').forEach(section => {
@@ -71,7 +86,7 @@ function showPage(pageName) {
   if (pageName === 'app-info') loadAppInfo();
 }
 
-$$('.nav-item').forEach(btn => {
+$$('.nav-item, .bottom-nav-item').forEach(btn => {
   btn.addEventListener('click', () => showPage(btn.dataset.page));
 });
 
@@ -182,6 +197,7 @@ async function loadDashboardUsers(statUsersEl) {
         <td>
           <div class="row-actions">
             <button class="btn btn-secondary btn-sm" onclick="viewUser(${Number(u.id)})">View</button>
+            <button class="btn btn-secondary btn-sm" onclick="openEditUser(${Number(u.id)})">Edit</button>
           </div>
         </td>
       </tr>
@@ -234,9 +250,9 @@ function applySearchFilter() {
   const filtered = !query
     ? cachedUsers
     : cachedUsers.filter(u =>
-        u.name.toLowerCase().includes(query) ||
-        u.email.toLowerCase().includes(query)
-      );
+      u.name.toLowerCase().includes(query) ||
+      u.email.toLowerCase().includes(query)
+    );
   renderUsersTable(filtered);
 }
 
@@ -262,6 +278,7 @@ function renderUsersTable(list) {
       <td>
         <div class="row-actions">
           <button class="btn btn-secondary btn-sm" onclick="viewUser(${Number(u.id)})">View</button>
+          <button class="btn btn-secondary btn-sm" onclick="openEditUser(${Number(u.id)})">Edit</button>
           <button class="btn btn-secondary btn-sm" onclick="promptDeleteUser(${Number(u.id)}, '${esc(u.name).replace(/'/g, '&#39;')}')">Delete</button>
         </div>
       </td>
@@ -285,6 +302,22 @@ $('#findIdBtn').addEventListener('click', () => {
 $('#findIdInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('#findIdBtn').click();
 });
+
+/* ── Shared User Validation ── */
+function validateUserInput(name, email, ageRaw) {
+  const age = Number(ageRaw);
+  const errors = {};
+  if (!name) errors.name = '✕ Full name is required';
+  else if (name.length > 100) errors.name = '✕ Name must not exceed 100 characters';
+
+  if (!email) errors.email = '✕ Email address is required';
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = '✕ Enter a valid email address';
+
+  if (!ageRaw || isNaN(age) || !Number.isInteger(age) || age < 1 || age > 150) {
+    errors.age = '✕ Age must be a whole number between 1 and 150';
+  }
+  return { valid: Object.keys(errors).length === 0, errors, age };
+}
 
 /* ── C. Add User Form ── */
 function clearFormErrors() {
@@ -311,31 +344,14 @@ $('#addUserForm').addEventListener('submit', async (e) => {
   const name = $('#inputName').value.trim();
   const email = $('#inputEmail').value.trim();
   const ageRaw = $('#inputAge').value.trim();
-  const age = Number(ageRaw);
-  let valid = true;
+  const { valid, errors, age } = validateUserInput(name, email, ageRaw);
 
-  if (!name) {
-    $('#errName').textContent = '✕ Full name is required';
-    valid = false;
-  } else if (name.length > 100) {
-    $('#errName').textContent = '✕ Name must not exceed 100 characters';
-    valid = false;
+  if (!valid) {
+    if (errors.name) $('#errName').textContent = errors.name;
+    if (errors.email) $('#errEmail').textContent = errors.email;
+    if (errors.age) $('#errAge').textContent = errors.age;
+    return;
   }
-
-  if (!email) {
-    $('#errEmail').textContent = '✕ Email address is required';
-    valid = false;
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    $('#errEmail').textContent = '✕ Enter a valid email address';
-    valid = false;
-  }
-
-  if (!ageRaw || isNaN(age) || !Number.isInteger(age) || age < 1 || age > 150) {
-    $('#errAge').textContent = '✕ Age must be a whole number between 1 and 150';
-    valid = false;
-  }
-
-  if (!valid) return;
 
   const btn = $('#submitUserBtn');
   btn.disabled = true;
@@ -386,7 +402,7 @@ $('#userModal').addEventListener('click', (e) => {
   if (e.target === $('#userModal')) closeUserModal();
 });
 
-window.viewUser = async function(id) {
+window.viewUser = async function (id) {
   const modal = $('#userModal');
   const body = $('#userModalBody');
   modal.classList.remove('hidden');
@@ -430,6 +446,113 @@ window.viewUser = async function(id) {
   }
 };
 
+/* ── Edit User Modal ── */
+let editingUserId = null;
+
+function clearEditErrors() {
+  $('#errEditName').textContent = '';
+  $('#errEditEmail').textContent = '';
+  $('#errEditAge').textContent = '';
+  $('#editApiError').textContent = '';
+  $('#editApiError').classList.add('hidden');
+}
+
+function closeEditModal() {
+  editingUserId = null;
+  $('#editModal').classList.add('hidden');
+  clearEditErrors();
+}
+
+$('#closeEditModal').addEventListener('click', closeEditModal);
+$('#cancelEditBtn').addEventListener('click', closeEditModal);
+$('#editModal').addEventListener('click', (e) => {
+  if (e.target === $('#editModal')) closeEditModal();
+});
+
+window.openEditUser = async function (id) {
+  editingUserId = id;
+  clearEditErrors();
+  $('#editUserForm').reset();
+  $('#saveEditBtn').disabled = true;
+  $('#saveEditBtn').textContent = 'Loading…';
+  $('#editModal').classList.remove('hidden');
+
+  try {
+    const r = await api('/api/users/' + encodeURIComponent(id));
+    if (r.ok && r.body) {
+      $('#editName').value = r.body.name || '';
+      $('#editEmail').value = r.body.email || '';
+      $('#editAge').value = r.body.age ?? '';
+      $('#saveEditBtn').disabled = false;
+      $('#saveEditBtn').textContent = 'Save Changes';
+      $('#editName').focus();
+    } else {
+      $('#editApiError').textContent = '✕ ' + (r.body?.message || 'Unable to load user');
+      $('#editApiError').classList.remove('hidden');
+      $('#saveEditBtn').textContent = 'Save Changes';
+    }
+  } catch {
+    $('#editApiError').textContent = '✕ Backend API is unreachable';
+    $('#editApiError').classList.remove('hidden');
+    $('#saveEditBtn').textContent = 'Save Changes';
+  }
+};
+
+$('#editUserForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!editingUserId) return;
+  clearEditErrors();
+
+  const name = $('#editName').value.trim();
+  const email = $('#editEmail').value.trim();
+  const ageRaw = $('#editAge').value.trim();
+  const { valid, errors, age } = validateUserInput(name, email, ageRaw);
+
+  if (!valid) {
+    if (errors.name) $('#errEditName').textContent = errors.name;
+    if (errors.email) $('#errEditEmail').textContent = errors.email;
+    if (errors.age) $('#errEditAge').textContent = errors.age;
+    return;
+  }
+
+  const btn = $('#saveEditBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  try {
+    const r = await api('/api/users/' + encodeURIComponent(editingUserId), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, age })
+    });
+
+    if (r.ok) {
+      toast('User updated successfully');
+      closeEditModal();
+      if ($('#page-dashboard').classList.contains('active')) refreshDashboard();
+      if ($('#page-users').classList.contains('active')) loadUsers();
+    } else if (r.status === 409) {
+      $('#errEditEmail').textContent = '✕ ' + (r.body?.message || 'Email already exists');
+      toast('Duplicate email address', true);
+    } else if (r.status === 400 || r.status === 404) {
+      $('#editApiError').textContent = '✕ ' + (r.body?.message || 'Update failed');
+      $('#editApiError').classList.remove('hidden');
+      toast(r.body?.message || 'Update failed', true);
+    } else {
+      $('#editApiError').textContent = '✕ ' + (r.body?.message || 'Unexpected error');
+      $('#editApiError').classList.remove('hidden');
+      toast('Failed to update user', true);
+    }
+  } catch {
+    $('#editApiError').textContent = '✕ Backend API is unreachable';
+    $('#editApiError').classList.remove('hidden');
+    toast('API is unreachable', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Changes';
+  }
+});
+
 /* ── Delete Confirmation Dialog ── */
 let pendingDeleteId = null;
 
@@ -444,7 +567,7 @@ $('#confirmModal').addEventListener('click', (e) => {
   if (e.target === $('#confirmModal')) closeConfirmModal();
 });
 
-window.promptDeleteUser = function(id, name) {
+window.promptDeleteUser = function (id, name) {
   pendingDeleteId = id;
   $('#confirmText').textContent = `Are you sure you want to permanently delete "${name}" (ID #${id})?`;
   $('#confirmModal').classList.remove('hidden');

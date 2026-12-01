@@ -106,6 +106,34 @@ class UserControllerTest {
     }
 
     @Test
+    void updateUser_validRequest_returnsUpdated() throws Exception {
+        User saved = userRepository.save(new User("Ali Khan", "ali@example.com", 25));
+        UserRequest update = new UserRequest("Ali Updated", "ali.new@example.com", 26);
+
+        mockMvc.perform(put("/api/users/" + saved.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(update)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Ali Updated"))
+                .andExpect(jsonPath("$.email").value("ali.new@example.com"))
+                .andExpect(jsonPath("$.age").value(26));
+    }
+
+    @Test
+    void updateUser_duplicateEmail_returns409() throws Exception {
+        User first = userRepository.save(new User("First User", "first@example.com", 25));
+        userRepository.save(new User("Second User", "second@example.com", 30));
+
+        UserRequest conflict = new UserRequest("First User", "second@example.com", 25);
+
+        mockMvc.perform(put("/api/users/" + first.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(conflict)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Conflict"));
+    }
+
+    @Test
     void deleteUser_existingUser_returns200() throws Exception {
         User saved = userRepository.save(new User("Ali Khan", "ali@example.com", 28));
 

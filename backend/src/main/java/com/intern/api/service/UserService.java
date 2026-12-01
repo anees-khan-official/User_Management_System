@@ -41,6 +41,20 @@ public class UserService {
         return UserResponse.fromEntity(saved);
     }
 
+    public UserResponse updateUser(Long id, UserRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+        String normalizedEmail = request.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmailAndIdNot(normalizedEmail, id)) {
+            throw new DuplicateEmailException("Email already exists: " + normalizedEmail);
+        }
+        user.setName(request.getName().trim());
+        user.setEmail(normalizedEmail);
+        user.setAge(request.getAge());
+        User updated = userRepository.save(user);
+        return UserResponse.fromEntity(updated);
+    }
+
     public void deleteUser(Long id) {
         if (!userRepository.existsById(id)) {
             throw new ResourceNotFoundException("User not found with id: " + id);

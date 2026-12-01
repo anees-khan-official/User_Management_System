@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Management System</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -14,9 +15,9 @@
     <!-- ───── Sidebar Navigation ───── -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-mark">UM</div>
+        <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo">
         <div class="brand-text">
-          <div class="brand-title">UserMgmt</div>
+          <div class="brand-title">User Management System</div>
           <div class="brand-sub">Admin Console</div>
         </div>
       </div>
@@ -54,11 +55,16 @@
       <header class="topbar">
         <div class="topbar-left">
           <button class="icon-btn mobile-menu-btn" id="menuToggle" aria-label="Open menu">☰</button>
+          <div class="mobile-brand">
+            <img src="assets/logo.png" alt="User Management System Logo" class="mobile-brand-logo">
+            <span class="mobile-brand-name">User Management System</span>
+          </div>
           <h1 class="topbar-title" id="topbarTitle">Dashboard</h1>
         </div>
         <div class="topbar-right">
           <span class="status-pill" id="topbarHealthPill">Checking…</span>
-          <button class="btn btn-primary btn-sm" id="topbarAddBtn">+ Add User</button>
+          <button class="icon-btn" id="themeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
+          <button class="btn btn-primary btn-sm" id="topbarAddBtn">+ Add</button>
         </div>
       </header>
 
@@ -268,6 +274,40 @@
     </div>
   </div>
 
+  <!-- ───── Edit User Modal ───── -->
+  <div class="modal-overlay hidden" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editModalTitle">Edit User</h3>
+        <button class="icon-btn" id="closeEditModal" aria-label="Close edit modal">✕</button>
+      </div>
+      <form id="editUserForm" novalidate>
+        <div class="modal-body">
+          <div class="field">
+            <label for="editName">Full Name</label>
+            <input type="text" id="editName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off" required>
+            <span class="field-error" id="errEditName"></span>
+          </div>
+          <div class="field">
+            <label for="editEmail">Email Address</label>
+            <input type="email" id="editEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off" required>
+            <span class="field-error" id="errEditEmail"></span>
+          </div>
+          <div class="field">
+            <label for="editAge">Age</label>
+            <input type="number" id="editAge" placeholder="e.g. 24" min="1" max="150" autocomplete="off" required>
+            <span class="field-error" id="errEditAge"></span>
+          </div>
+          <div class="form-banner hidden" id="editApiError"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelEditBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveEditBtn">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ───── Delete Confirmation Dialog ───── -->
   <div class="modal-overlay hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="modal-card modal-sm">
@@ -284,6 +324,26 @@
       </div>
     </div>
   </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <button class="bottom-nav-item active" data-page="dashboard">
+      <span class="bottom-nav-icon">◫</span>
+      <span>Home</span>
+    </button>
+    <button class="bottom-nav-item" data-page="users">
+      <span class="bottom-nav-icon">☰</span>
+      <span>Users</span>
+    </button>
+    <button class="bottom-nav-item" data-page="add-user">
+      <span class="bottom-nav-icon">＋</span>
+      <span>Add</span>
+    </button>
+    <button class="bottom-nav-item" data-page="app-info">
+      <span class="bottom-nav-icon">ⓘ</span>
+      <span>Info</span>
+    </button>
+  </nav>
 
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
