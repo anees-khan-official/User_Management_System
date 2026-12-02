@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8060}
+  port: ${SERVER_PORT:8081}
 
 spring:
   datasource:
@@ -9,8 +9,8 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: none
-    show-sql: true
+      ddl-auto: ${DDL_AUTO:none}
+    show-sql: false
 
 app:
   name: User Management System

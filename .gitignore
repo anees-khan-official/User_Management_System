@@ -27,3 +27,6 @@ buildNumber.properties
 .DS_Store
 Thumbs.db
 *.log
+.env
+target/
+dump.sql

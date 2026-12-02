@@ -32,7 +32,7 @@ $('#themeToggle').addEventListener('click', () => {
 });
 
 /* ── API Client ── */
-const API_BASE = window.location.port === '8060' ? '/app' : 'http://localhost:8060/app';
+const API_BASE = '';
 let USERS_PATH = null;
 
 async function api(path, options) {
