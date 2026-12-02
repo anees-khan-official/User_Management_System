@@ -36,8 +36,8 @@ class UserControllerTest {
     }
 
     @Test
-    void rootEndpoint_returnsRunning() throws Exception {
-        mockMvc.perform(get("/"))
+    void statusEndpoint_returnsRunning() throws Exception {
+        mockMvc.perform(get("/status"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("running"))
                 .andExpect(jsonPath("$.service").value("user-api"));
@@ -64,7 +64,7 @@ class UserControllerTest {
     void createUser_returnsCreated() throws Exception {
         UserRequest req = new UserRequest("John Doe", "john@example.com", 25);
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isCreated())
@@ -78,7 +78,7 @@ class UserControllerTest {
     void createUser_invalidFields_returns400() throws Exception {
         UserRequest invalid = new UserRequest("", "not-an-email", 0);
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest())
@@ -91,7 +91,7 @@ class UserControllerTest {
 
         UserRequest duplicate = new UserRequest("Jane Doe", "john@example.com", 22);
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(duplicate)))
                 .andExpect(status().isConflict())
@@ -100,7 +100,7 @@ class UserControllerTest {
 
     @Test
     void getUserById_notFound_returns404() throws Exception {
-        mockMvc.perform(get("/api/users/999"))
+        mockMvc.perform(get("/999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("Not Found"));
     }
@@ -110,7 +110,7 @@ class UserControllerTest {
         User saved = userRepository.save(new User("Ali Khan", "ali@example.com", 25));
         UserRequest update = new UserRequest("Ali Updated", "ali.new@example.com", 26);
 
-        mockMvc.perform(put("/api/users/" + saved.getId())
+        mockMvc.perform(put("/" + saved.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(update)))
                 .andExpect(status().isOk())
@@ -126,7 +126,7 @@ class UserControllerTest {
 
         UserRequest conflict = new UserRequest("First User", "second@example.com", 25);
 
-        mockMvc.perform(put("/api/users/" + first.getId())
+        mockMvc.perform(put("/" + first.getId())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(conflict)))
                 .andExpect(status().isConflict())
@@ -137,11 +137,11 @@ class UserControllerTest {
     void deleteUser_existingUser_returns200() throws Exception {
         User saved = userRepository.save(new User("Ali Khan", "ali@example.com", 28));
 
-        mockMvc.perform(delete("/api/users/" + saved.getId()))
+        mockMvc.perform(delete("/" + saved.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("User deleted successfully"));
 
-        mockMvc.perform(get("/api/users/" + saved.getId()))
+        mockMvc.perform(get("/" + saved.getId()))
                 .andExpect(status().isNotFound());
     }
 }
