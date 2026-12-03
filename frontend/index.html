@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
   <link rel="icon" type="image/png" href="assets/logo.png">
   <link rel="stylesheet" href="css/style.css?v=2">
 </head>
+
 <body>
   <div class="app-shell">
     <!-- Mobile Sidebar Backdrop -->
@@ -63,7 +65,8 @@
         </div>
         <div class="topbar-right">
           <span class="status-pill" id="topbarHealthPill">Checking…</span>
-          <button class="icon-btn" id="themeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
+          <button class="icon-btn" id="themeToggle" aria-label="Toggle dark mode"
+            title="Toggle Dark / Light Mode">☽</button>
           <button class="btn btn-primary btn-sm" id="topbarAddBtn">+ Add</button>
         </div>
       </header>
@@ -111,7 +114,8 @@
               <button class="btn btn-ghost btn-sm" id="viewAllUsersBtn">View all →</button>
             </div>
             <div class="loading-box" id="dashUsersLoading">Loading recent users…</div>
-            <div class="empty-box hidden" id="dashUsersEmpty">No users registered yet. Click "+ Quick Add User" to create one.</div>
+            <div class="empty-box hidden" id="dashUsersEmpty">No users registered yet. Click "+ Quick Add User" to
+              create one.</div>
             <div class="table-wrap hidden" id="dashUsersTableWrap">
               <table class="table">
                 <thead>
@@ -185,13 +189,15 @@
             <form id="addUserForm" novalidate>
               <div class="field">
                 <label for="inputName">Full Name</label>
-                <input type="text" id="inputName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off" required>
+                <input type="text" id="inputName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off"
+                  required>
                 <span class="field-error" id="errName"></span>
               </div>
 
               <div class="field">
                 <label for="inputEmail">Email Address</label>
-                <input type="email" id="inputEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off" required>
+                <input type="email" id="inputEmail" placeholder="e.g. ali@example.com" maxlength="150"
+                  autocomplete="off" required>
                 <span class="field-error" id="errEmail"></span>
               </div>
 
@@ -290,7 +296,8 @@
           </div>
           <div class="field">
             <label for="editEmail">Email Address</label>
-            <input type="email" id="editEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off" required>
+            <input type="email" id="editEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off"
+              required>
             <span class="field-error" id="errEditEmail"></span>
           </div>
           <div class="field">
@@ -348,6 +355,7 @@
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="js/app.js?v=6"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
+
 </html>
