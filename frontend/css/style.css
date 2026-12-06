@@ -997,6 +997,83 @@ input::placeholder {
     left: 14px;
     align-items: flex-end;
   }
+
+  /* Mobile Glass & Logo Animations (touch devices have no continuous hover) */
+  body::before {
+    background:
+      radial-gradient(circle at 15% 18%, rgba(0, 0, 0, 0.09) 0%, transparent 45%),
+      radial-gradient(circle at 85% 82%, rgba(0, 0, 0, 0.08) 0%, transparent 48%);
+  }
+
+  [data-theme="dark"] body::before {
+    background:
+      radial-gradient(circle at 15% 18%, rgba(255, 255, 255, 0.11) 0%, transparent 45%),
+      radial-gradient(circle at 85% 82%, rgba(255, 255, 255, 0.08) 0%, transparent 48%);
+  }
+
+  .mobile-brand-logo {
+    -webkit-tap-highlight-color: transparent;
+    animation: mobileLogoPulse 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .mobile-brand:active .mobile-brand-logo,
+  .mobile-brand-logo:active {
+    transform: rotate(360deg) scale(1.12);
+    border-color: var(--black);
+    box-shadow: 0 0 0 3px var(--glass-border), var(--shadow-md);
+  }
+
+  .stat-card {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .stat-card::after {
+    animation: mobileGlassSweep 5.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .stat-card:nth-child(2)::after { animation-delay: 0.9s; }
+  .stat-card:nth-child(3)::after { animation-delay: 1.8s; }
+  .stat-card:nth-child(4)::after { animation-delay: 2.7s; }
+
+  .stat-card:active {
+    transform: scale(0.985);
+    background: var(--glass-strong);
+    border-color: var(--border-dark);
+  }
+
+  .btn,
+  .bottom-nav-item {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn:active:not(:disabled),
+  .bottom-nav-item:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary::after {
+    animation: mobileGlassSweep 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+}
+
+@keyframes mobileGlassSweep {
+  0%, 62% { left: -130%; }
+  88%, 100% { left: 150%; }
+}
+
+@keyframes mobileLogoPulse {
+  0%, 70%, 100% {
+    transform: rotate(0deg) scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  82% {
+    transform: rotate(180deg) scale(1.08);
+    box-shadow: 0 0 0 3px var(--glass-border), var(--shadow-sm);
+  }
+  92% {
+    transform: rotate(360deg) scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 
 @media (max-width: 520px) {
