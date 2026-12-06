@@ -116,11 +116,20 @@ body::before {
   width: 40px;
   height: 40px;
   border-radius: var(--radius);
-  object-fit: cover;
-  background: #040b1a;
+  object-fit: contain;
+  background: #FFFFFF;
   border: 1px solid var(--border);
-  padding: 0;
+  padding: 2px;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.sidebar-brand:hover .brand-logo,
+.brand-logo:hover {
+  transform: rotate(360deg) scale(1.1);
+  border-color: var(--black);
+  box-shadow: 0 0 0 3px var(--glass-border), var(--shadow-md);
 }
 
 .brand-title {
@@ -271,11 +280,20 @@ body::before {
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  object-fit: cover;
-  background: #040b1a;
+  object-fit: contain;
+  background: #FFFFFF;
   border: 1px solid var(--border);
-  padding: 0;
+  padding: 2px;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.mobile-brand:hover .mobile-brand-logo,
+.mobile-brand-logo:hover {
+  transform: rotate(360deg) scale(1.1);
+  border-color: var(--black);
+  box-shadow: 0 0 0 3px var(--glass-border), var(--shadow-sm);
 }
 
 .mobile-brand-name {
@@ -1035,7 +1053,9 @@ input::placeholder {
   .page.active,
   .modal-card,
   .stat-card::after,
-  .btn-primary::after {
+  .btn-primary::after,
+  .brand-logo,
+  .mobile-brand-logo {
     animation: none !important;
     transition: none !important;
   }
