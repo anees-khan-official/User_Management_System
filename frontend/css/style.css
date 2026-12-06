@@ -116,10 +116,10 @@ body::before {
   width: 40px;
   height: 40px;
   border-radius: var(--radius);
-  object-fit: contain;
-  background: #FFFFFF;
+  object-fit: cover;
+  background: #040b1a;
   border: 1px solid var(--border);
-  padding: 2px;
+  padding: 0;
   flex-shrink: 0;
 }
 
@@ -271,10 +271,10 @@ body::before {
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  object-fit: contain;
-  background: #FFFFFF;
+  object-fit: cover;
+  background: #040b1a;
   border: 1px solid var(--border);
-  padding: 2px;
+  padding: 0;
   flex-shrink: 0;
 }
 
