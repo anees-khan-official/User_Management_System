@@ -43,7 +43,7 @@ jobs:
             docker compose restart nginx
             echo "Waiting for app to become healthy..."
             for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8080/health; then
+              if curl -fsS http://localhost/health; then
                 echo ""
                 echo "Deployment successful"
                 exit 0
