@@ -19,17 +19,25 @@ const PAGE_TITLES = {
 /* ── Theme (Light / Dark Mode) ── */
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
+  const icon = theme === 'dark' ? '☀' : '☽';
   const btn = $('#themeToggle');
-  if (btn) btn.textContent = theme === 'dark' ? '☀' : '☽';
+  const loginBtn = $('#loginThemeToggle');
+  if (btn) btn.textContent = icon;
+  if (loginBtn) loginBtn.textContent = icon;
   localStorage.setItem('ums_theme', theme);
 }
 
 applyTheme(localStorage.getItem('ums_theme') || 'light');
 
-$('#themeToggle').addEventListener('click', () => {
+function toggleTheme() {
   const current = document.documentElement.getAttribute('data-theme') || 'light';
   applyTheme(current === 'dark' ? 'light' : 'dark');
-});
+}
+
+$('#themeToggle').addEventListener('click', toggleTheme);
+if ($('#loginThemeToggle')) {
+  $('#loginThemeToggle').addEventListener('click', toggleTheme);
+}
 
 /* ── API Client ── */
 const API_BASE = ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '3000')
@@ -672,5 +680,61 @@ function formatDate(iso) {
   });
 }
 
+/* ── Admin Auth Gate ── */
+const ADMIN_EMAIL = 'aneesgul729@gmail.com';
+const ADMIN_PASS = 'Aneeskhan12345';
+const AUTH_KEY = 'ums_admin_auth';
+
+function isAuthenticated() {
+  return localStorage.getItem(AUTH_KEY) === 'true';
+}
+
+function enterApp() {
+  $('#loginScreen').classList.add('hidden');
+  $('#appShell').classList.remove('hidden');
+  showPage('dashboard');
+}
+
+function logoutAdmin() {
+  localStorage.removeItem(AUTH_KEY);
+  clearInterval(dashTimer);
+  $('#appShell').classList.add('hidden');
+  $('#loginScreen').classList.remove('hidden');
+  $('#loginForm').reset();
+  $('#loginError').textContent = '';
+  $('#loginError').classList.add('hidden');
+  $('#loginEmail').focus();
+  toast('Logged out');
+}
+
+$('#loginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const email = $('#loginEmail').value.trim().toLowerCase();
+  const password = $('#loginPassword').value;
+  const errEl = $('#loginError');
+
+  if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
+    errEl.textContent = '';
+    errEl.classList.add('hidden');
+    localStorage.setItem(AUTH_KEY, 'true');
+    enterApp();
+    toast('Signed in as Admin');
+  } else {
+    errEl.textContent = '✕ Invalid admin email or password.';
+    errEl.classList.remove('hidden');
+    $('#loginPassword').value = '';
+    $('#loginPassword').focus();
+  }
+});
+
+if ($('#logoutBtn')) $('#logoutBtn').addEventListener('click', logoutAdmin);
+if ($('#mobileLogoutBtn')) $('#mobileLogoutBtn').addEventListener('click', logoutAdmin);
+
 /* ── Init ── */
-showPage('dashboard');
+if (isAuthenticated()) {
+  enterApp();
+} else {
+  $('#loginScreen').classList.remove('hidden');
+  $('#appShell').classList.add('hidden');
+  $('#loginEmail').focus();
+}

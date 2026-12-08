@@ -192,6 +192,105 @@ body::before {
 .sidebar-footer {
   padding: 16px 20px;
   border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.logout-btn {
+  width: 100%;
+}
+
+.mobile-logout-btn {
+  display: none;
+}
+
+/* ── Admin Login Screen (Glassmorphic B&W SaaS) ── */
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  position: relative;
+}
+
+.login-theme-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 50;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px 28px;
+  position: relative;
+  overflow: hidden;
+  background: var(--glass-strong);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--border-dark);
+  box-shadow: var(--shadow-lg);
+  animation: modalGlassIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.login-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 0%, var(--glass-sheen) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  transition: left 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.login-card:hover::after {
+  left: 150%;
+}
+
+.login-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.login-logo {
+  width: 46px;
+  height: 46px;
+}
+
+.login-header:hover .login-logo {
+  transform: rotate(360deg) scale(1.1);
+  border-color: var(--black);
+  box-shadow: 0 0 0 3px var(--glass-border), var(--shadow-md);
+}
+
+.login-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+}
+
+.login-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.login-submit-btn {
+  width: 100%;
+  padding: 11px 16px;
+  font-size: 14px;
+  margin-top: 4px;
 }
 
 .sidebar-status {
@@ -583,6 +682,7 @@ body::before {
 
 input[type="text"],
 input[type="email"],
+input[type="password"],
 input[type="number"] {
   font-family: var(--font);
   font-size: 14px;
@@ -941,6 +1041,18 @@ input::placeholder {
     gap: 8px;
     flex-shrink: 0;
   }
+  .mobile-logout-btn {
+    display: inline-flex;
+  }
+  .login-card {
+    padding: 24px 20px;
+  }
+  .login-card::after {
+    animation: mobileGlassSweep 5.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .login-logo {
+    animation: mobileLogoPulse 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
   .content {
     padding: 20px 14px 88px;
   }
@@ -1131,6 +1243,9 @@ input::placeholder {
   .modal-card,
   .stat-card::after,
   .btn-primary::after,
+  .login-card,
+  .login-card::after,
+  .login-logo,
   .brand-logo,
   .mobile-brand-logo {
     animation: none !important;
