@@ -1,5 +1,7 @@
 package com.intern.api.exception;
 
+import com.intern.api.controller.AuthController;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -37,6 +39,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DuplicateEmailException.class)
     public ResponseEntity<Map<String, Object>> handleDuplicateEmail(DuplicateEmailException ex) {
         return buildResponse(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+    }
+
+    @ExceptionHandler(AuthException.class)
+    public ResponseEntity<Map<String, Object>> handleAuth(AuthException ex) {
+        ResponseEntity<Map<String, Object>> res = buildResponse(HttpStatus.UNAUTHORIZED, "Unauthorized", ex.getMessage());
+        if (ex instanceof AuthController.CookieClearingAuthException c) {
+            return ResponseEntity.status(res.getStatusCode())
+                    .header(HttpHeaders.SET_COOKIE, c.getClearCookie().toString())
+                    .body(res.getBody());
+        }
+        return res;
     }
 
     @ExceptionHandler(Exception.class)
