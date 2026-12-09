@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Management System</title>
   <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 
 <body>
-  <!-- ───── Auth Screen (User Login / Create Account / Admin Login) ───── -->
+  <!-- ───── Auth Screen (Single Login for Admin & User / Create Account) ───── -->
   <div class="login-screen" id="loginScreen">
     <button class="icon-btn login-theme-btn" id="loginThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
     <div class="login-card panel">
@@ -23,7 +23,7 @@
       </div>
 
       <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
-        <button type="button" class="auth-tab active" data-auth-tab="user-login">User Login</button>
+        <button type="button" class="auth-tab active" data-auth-tab="user-login">Login</button>
         <button type="button" class="auth-tab" data-auth-tab="user-signup">Create Account</button>
       </div>
 
@@ -59,38 +59,6 @@
         <button type="submit" class="btn btn-primary login-submit-btn">Create Account</button>
       </form>
 
-      <div class="auth-switch">
-        <span class="auth-switch-text">Admin access?</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="goAdminLoginBtn">Admin Login</button>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ───── Admin Login Screen (Separate, distinct page) ───── -->
-  <div class="login-screen admin-login-screen" id="adminLoginScreen" hidden>
-    <button class="icon-btn login-theme-btn" id="adminLoginThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
-    <div class="login-card panel">
-      <div class="login-header">
-        <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo login-logo">
-        <div>
-          <h1 class="login-title">User Management System</h1>
-          <p class="login-subtitle">Admin Sign In</p>
-        </div>
-      </div>
-      <form id="loginForm" class="auth-form" novalidate>
-        <div class="field">
-          <label for="loginEmail">Admin Email</label>
-          <input type="email" id="loginEmail" placeholder="Enter admin email" autocomplete="username" required>
-        </div>
-        <div class="field">
-          <label for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" required>
-        </div>
-        <div class="form-banner hidden" id="loginError"></div>
-        <button type="submit" class="btn btn-primary login-submit-btn" id="loginSubmitBtn">Admin Sign In</button>
-        <button type="button" class="btn btn-secondary login-back-btn" id="adminLoginBackBtn">Back to User Login</button>
-      </form>
     </div>
   </div>
 
@@ -495,7 +463,7 @@
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="js/app.js?v=9"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 
 </html>

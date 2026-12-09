@@ -715,7 +715,7 @@ function switchAuthTab(tabName) {
   $('#userLoginForm').classList.toggle('hidden', tabName !== 'user-login');
   $('#userSignupForm').classList.toggle('hidden', tabName !== 'user-signup');
   const subtitles = {
-    'user-login': 'Sign in to your user account',
+    'user-login': 'Sign in to your account',
     'user-signup': 'Create a new user account'
   };
   $('#authSubtitle').textContent = subtitles[tabName] || 'Sign in';
@@ -729,36 +729,12 @@ function switchAuthTab(tabName) {
   });
 }
 
-/* ── Separate Admin Login Screen ── */
-function showAdminLoginScreen() {
-  $('#loginScreen').classList.add('hidden');
-  $('#adminLoginScreen').classList.remove('hidden');
-  const email = $('#loginEmail');
-  if (email) email.value = '';
-  const pass = $('#loginPassword');
-  if (pass) { pass.value = ''; pass.focus(); }
-}
-
-function showUserLoginScreen() {
-  $('#adminLoginScreen').classList.add('hidden');
-  $('#loginScreen').classList.remove('hidden');
-  switchAuthTab('user-login');
-}
-
-if ($('#goAdminLoginBtn')) {
-  $('#goAdminLoginBtn').addEventListener('click', showAdminLoginScreen);
-}
-if ($('#adminLoginBackBtn')) {
-  $('#adminLoginBackBtn').addEventListener('click', showUserLoginScreen);
-}
-
 $$('.auth-tab').forEach(btn => {
   btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab));
 });
 
 function enterAdminApp() {
   $('#loginScreen').classList.add('hidden');
-  $('#adminLoginScreen').classList.add('hidden');
   $('#userPanel').classList.add('hidden');
   $('#appShell').classList.remove('hidden');
   showPage('dashboard');
@@ -789,9 +765,7 @@ function logoutAll() {
   clearInterval(dashTimer);
   $('#appShell').classList.add('hidden');
   $('#userPanel').classList.add('hidden');
-  $('#adminLoginScreen').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
-  $('#loginForm').reset();
   $('#userLoginForm').reset();
   $('#userSignupForm').reset();
   switchAuthTab('user-login');
@@ -853,11 +827,21 @@ $('#userLoginForm').addEventListener('submit', (e) => {
 
   const email = $('#userLoginEmail').value.trim().toLowerCase();
   const password = $('#userLoginPassword').value;
+
+  /* Admin credentials → Admin app */
+  if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
+    localStorage.setItem(AUTH_KEY, 'true');
+    localStorage.setItem(AUTH_ROLE_KEY, 'admin');
+    enterAdminApp();
+    toast('Signed in as Admin');
+    return;
+  }
+
   const accounts = getUserAccounts();
   const found = accounts.find(a => a.email === email && a.password === password);
 
   if (!found) {
-    errEl.textContent = '✕ Invalid user email or password.';
+    errEl.textContent = '✕ Invalid email or password.';
     errEl.classList.remove('hidden');
     $('#userLoginPassword').value = '';
     $('#userLoginPassword').focus();
@@ -868,28 +852,6 @@ $('#userLoginForm').addEventListener('submit', (e) => {
   localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ name: found.name, email: found.email }));
   enterUserPanel({ name: found.name, email: found.email });
   toast('Signed in');
-});
-
-/* Admin Login */
-$('#loginForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const email = $('#loginEmail').value.trim().toLowerCase();
-  const password = $('#loginPassword').value;
-  const errEl = $('#loginError');
-
-  if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
-    errEl.textContent = '';
-    errEl.classList.add('hidden');
-    localStorage.setItem(AUTH_KEY, 'true');
-    localStorage.setItem(AUTH_ROLE_KEY, 'admin');
-    enterAdminApp();
-    toast('Signed in as Admin');
-  } else {
-    errEl.textContent = '✕ Invalid admin email or password.';
-    errEl.classList.remove('hidden');
-    $('#loginPassword').value = '';
-    $('#loginPassword').focus();
-  }
 });
 
 /* Restricted User Panel Save (Name, Email, Age -> POST /api/users) */
@@ -961,7 +923,6 @@ if (savedRole === 'admin' && localStorage.getItem(AUTH_KEY) === 'true') {
   enterUserPanel(u);
 } else {
   $('#loginScreen').classList.remove('hidden');
-  $('#adminLoginScreen').classList.add('hidden');
   $('#appShell').classList.add('hidden');
   $('#userPanel').classList.add('hidden');
   switchAuthTab('user-login');
