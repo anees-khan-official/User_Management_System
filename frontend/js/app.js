@@ -40,6 +40,9 @@ $('#themeToggle').addEventListener('click', toggleTheme);
 if ($('#loginThemeToggle')) {
   $('#loginThemeToggle').addEventListener('click', toggleTheme);
 }
+if ($('#adminLoginThemeToggle')) {
+  $('#adminLoginThemeToggle').addEventListener('click', toggleTheme);
+}
 if ($('#userThemeToggle')) {
   $('#userThemeToggle').addEventListener('click', toggleTheme);
 }
@@ -711,12 +714,9 @@ function switchAuthTab(tabName) {
   });
   $('#userLoginForm').classList.toggle('hidden', tabName !== 'user-login');
   $('#userSignupForm').classList.toggle('hidden', tabName !== 'user-signup');
-  $('#loginForm').classList.toggle('hidden', tabName !== 'admin-login');
-
   const subtitles = {
     'user-login': 'Sign in to your user account',
-    'user-signup': 'Create a new user account',
-    'admin-login': 'Admin Sign In'
+    'user-signup': 'Create a new user account'
   };
   $('#authSubtitle').textContent = subtitles[tabName] || 'Sign in';
 
@@ -729,12 +729,36 @@ function switchAuthTab(tabName) {
   });
 }
 
+/* ── Separate Admin Login Screen ── */
+function showAdminLoginScreen() {
+  $('#loginScreen').classList.add('hidden');
+  $('#adminLoginScreen').classList.remove('hidden');
+  const email = $('#loginEmail');
+  if (email) email.value = '';
+  const pass = $('#loginPassword');
+  if (pass) { pass.value = ''; pass.focus(); }
+}
+
+function showUserLoginScreen() {
+  $('#adminLoginScreen').classList.add('hidden');
+  $('#loginScreen').classList.remove('hidden');
+  switchAuthTab('user-login');
+}
+
+if ($('#goAdminLoginBtn')) {
+  $('#goAdminLoginBtn').addEventListener('click', showAdminLoginScreen);
+}
+if ($('#adminLoginBackBtn')) {
+  $('#adminLoginBackBtn').addEventListener('click', showUserLoginScreen);
+}
+
 $$('.auth-tab').forEach(btn => {
   btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab));
 });
 
 function enterAdminApp() {
   $('#loginScreen').classList.add('hidden');
+  $('#adminLoginScreen').classList.add('hidden');
   $('#userPanel').classList.add('hidden');
   $('#appShell').classList.remove('hidden');
   showPage('dashboard');
@@ -765,6 +789,7 @@ function logoutAll() {
   clearInterval(dashTimer);
   $('#appShell').classList.add('hidden');
   $('#userPanel').classList.add('hidden');
+  $('#adminLoginScreen').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
   $('#loginForm').reset();
   $('#userLoginForm').reset();
@@ -936,6 +961,7 @@ if (savedRole === 'admin' && localStorage.getItem(AUTH_KEY) === 'true') {
   enterUserPanel(u);
 } else {
   $('#loginScreen').classList.remove('hidden');
+  $('#adminLoginScreen').classList.add('hidden');
   $('#appShell').classList.add('hidden');
   $('#userPanel').classList.add('hidden');
   switchAuthTab('user-login');

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Management System</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+
+<body>
+  <!-- ───── Auth Screen (User Login / Create Account / Admin Login) ───── -->
+  <div class="login-screen" id="loginScreen">
+    <button class="icon-btn login-theme-btn" id="loginThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
+    <div class="login-card panel">
+      <div class="login-header">
+        <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo login-logo">
+        <div>
+          <h1 class="login-title">User Management System</h1>
+          <p class="login-subtitle" id="authSubtitle">Sign in to your account</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+        <button type="button" class="auth-tab active" data-auth-tab="user-login">User Login</button>
+        <button type="button" class="auth-tab" data-auth-tab="user-signup">Create Account</button>
+        <button type="button" class="auth-tab" data-auth-tab="admin-login">Admin</button>
+      </div>
+
+      <!-- User Login Form -->
+      <form id="userLoginForm" class="auth-form" novalidate>
+        <div class="field">
+          <label for="userLoginEmail">Email Address</label>
+          <input type="email" id="userLoginEmail" placeholder="Enter your email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="userLoginPassword">Password</label>
+          <input type="password" id="userLoginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+        </div>
+        <div class="form-banner hidden" id="userLoginError"></div>
+        <button type="submit" class="btn btn-primary login-submit-btn">Sign In</button>
+      </form>
+
+      <!-- User Create Account Form -->
+      <form id="userSignupForm" class="auth-form hidden" novalidate>
+        <div class="field">
+          <label for="signupName">Full Name</label>
+          <input type="text" id="signupName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="signupEmail">Email Address</label>
+          <input type="email" id="signupEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="signupPassword">Password</label>
+          <input type="password" id="signupPassword" placeholder="Create a password (min 6 chars)" autocomplete="new-password" required>
+        </div>
+        <div class="form-banner hidden" id="userSignupError"></div>
+        <button type="submit" class="btn btn-primary login-submit-btn">Create Account</button>
+      </form>
+
+      <!-- Admin Login Form -->
+      <form id="loginForm" class="auth-form hidden" novalidate>
+        <div class="field">
+          <label for="loginEmail">Admin Email</label>
+          <input type="email" id="loginEmail" placeholder="Enter admin email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" required>
+        </div>
+        <div class="form-banner hidden" id="loginError"></div>
+        <button type="submit" class="btn btn-primary login-submit-btn" id="loginSubmitBtn">Admin Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ───── Restricted User Panel (Only Name, Email, Age + Save) ───── -->
+  <div class="user-panel-shell hidden" id="userPanel">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo">
+        <div>
+          <h1 class="topbar-title user-portal-title">User Portal</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="userThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
+        <button class="btn btn-secondary btn-sm" id="userLogoutBtn" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main class="user-panel-main">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Your Details</h2>
+          <p class="section-subtitle">Enter your name, email, and age to save your record.</p>
+        </div>
+      </div>
+
+      <div class="panel form-card user-form-card">
+        <form id="userPanelForm" novalidate>
+          <div class="field">
+            <label for="upName">Full Name</label>
+            <input type="text" id="upName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off" required>
+            <span class="field-error" id="errUpName"></span>
+          </div>
+
+          <div class="field">
+            <label for="upEmail">Email Address</label>
+            <input type="email" id="upEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off" required>
+            <span class="field-error" id="errUpEmail"></span>
+          </div>
+
+          <div class="field">
+            <label for="upAge">Age</label>
+            <input type="number" id="upAge" placeholder="e.g. 24" min="1" max="150" autocomplete="off" required>
+            <span class="field-error" id="errUpAge"></span>
+          </div>
+
+          <div class="form-banner hidden" id="upApiError"></div>
+          <div class="form-banner hidden" id="upApiSuccess"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="upSaveBtn">Save</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <div class="app-shell hidden" id="appShell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ───── Sidebar Navigation ───── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo">
+        <div class="brand-text">
+          <div class="brand-title">User Management System</div>
+          <div class="brand-sub">Admin Console</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary Navigation">
+        <button class="nav-item active" data-page="dashboard">
+          <span class="nav-icon">◫</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-page="users">
+          <span class="nav-icon">☰</span>
+          <span>Users</span>
+        </button>
+        <button class="nav-item" data-page="add-user">
+          <span class="nav-icon">＋</span>
+          <span>Add User</span>
+        </button>
+        <button class="nav-item" data-page="app-info">
+          <span class="nav-icon">ⓘ</span>
+          <span>Application Info</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-status" id="sidebarStatus">
+          <span class="status-symbol">…</span>
+          <span>Checking API</span>
+        </div>
+        <button class="btn btn-secondary btn-sm logout-btn" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </aside>
+
+    <!-- ───── Main Workspace ───── -->
+    <div class="main-wrap">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="menuToggle" aria-label="Open menu">☰</button>
+          <div class="mobile-brand">
+            <img src="assets/logo.png" alt="User Management System Logo" class="mobile-brand-logo">
+            <span class="mobile-brand-name">User Management System</span>
+          </div>
+          <h1 class="topbar-title" id="topbarTitle">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="status-pill" id="topbarHealthPill">Checking…</span>
+          <button class="icon-btn" id="themeToggle" aria-label="Toggle dark mode"
+            title="Toggle Dark / Light Mode">☽</button>
+          <button class="btn btn-primary btn-sm" id="topbarAddBtn">+ Add</button>
+          <button class="btn btn-secondary btn-sm mobile-logout-btn" id="mobileLogoutBtn" type="button">Logout</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ───── A. Dashboard Home ───── -->
+        <section class="page active" id="page-dashboard">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Overview</h2>
+              <p class="section-subtitle">Real-time system health and user metrics.</p>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-secondary btn-sm" id="refreshDashBtn">↻ Refresh</button>
+              <button class="btn btn-primary btn-sm" id="quickAddUserBtn">+ Quick Add User</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Total Registered Users</div>
+              <div class="stat-value" id="statUsers"><span class="skeleton">00</span></div>
+              <div class="stat-hint">Stored in database</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Application Status</div>
+              <div class="stat-value" id="statStatus"><span class="skeleton">UP</span></div>
+              <div class="stat-hint" id="statDbHint">Checking database…</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Application Version</div>
+              <div class="stat-value" id="statVersion"><span class="skeleton">1.0.0</span></div>
+              <div class="stat-hint">Active build</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Environment</div>
+              <div class="stat-value" id="statEnv"><span class="skeleton">local</span></div>
+              <div class="stat-hint" id="statUpdated">Updating…</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Recent Registered Users</h3>
+              <button class="btn btn-ghost btn-sm" id="viewAllUsersBtn">View all →</button>
+            </div>
+            <div class="loading-box" id="dashUsersLoading">Loading recent users…</div>
+            <div class="empty-box hidden" id="dashUsersEmpty">No users registered yet. Click "+ Quick Add User" to
+              create one.</div>
+            <div class="table-wrap hidden" id="dashUsersTableWrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Age</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dashUsersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ───── B. User Management ───── -->
+        <section class="page" id="page-users">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">User Management</h2>
+              <p class="section-subtitle">Search, inspect, add, or remove registered users.</p>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-secondary btn-sm" id="refreshUsersBtn">↻ Refresh</button>
+              <button class="btn btn-primary btn-sm" id="usersPageAddBtn">+ Add User</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-wrap">
+              <input type="text" id="searchInput" placeholder="Search users by name or email…" autocomplete="off">
+            </div>
+            <div class="find-id-wrap">
+              <input type="number" id="findIdInput" placeholder="Find by ID" min="1" autocomplete="off">
+              <button class="btn btn-secondary" id="findIdBtn">Lookup</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="loading-box" id="usersLoading">Loading users…</div>
+            <div class="empty-box hidden" id="usersEmpty">No users yet.</div>
+            <div class="table-wrap hidden" id="usersTableWrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>User ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Age</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ───── C. Add User Form ───── -->
+        <section class="page" id="page-add-user">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Add New User</h2>
+              <p class="section-subtitle">Create a new user record in the database.</p>
+            </div>
+          </div>
+
+          <div class="panel form-card">
+            <form id="addUserForm" novalidate>
+              <div class="field">
+                <label for="inputName">Full Name</label>
+                <input type="text" id="inputName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off"
+                  required>
+                <span class="field-error" id="errName"></span>
+              </div>
+
+              <div class="field">
+                <label for="inputEmail">Email Address</label>
+                <input type="email" id="inputEmail" placeholder="e.g. ali@example.com" maxlength="150"
+                  autocomplete="off" required>
+                <span class="field-error" id="errEmail"></span>
+              </div>
+
+              <div class="field">
+                <label for="inputAge">Age</label>
+                <input type="number" id="inputAge" placeholder="e.g. 24" min="1" max="150" autocomplete="off" required>
+                <span class="field-error" id="errAge"></span>
+              </div>
+
+              <div class="form-banner hidden" id="formApiError"></div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="submitUserBtn">Save User</button>
+                <button type="button" class="btn btn-secondary" id="resetUserBtn">Clear</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ───── E. Application Information ───── -->
+        <section class="page" id="page-app-info">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Application Information</h2>
+              <p class="section-subtitle">Backend metadata and database connectivity details.</p>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-secondary btn-sm" id="refreshInfoBtn">↻ Check Status</button>
+            </div>
+          </div>
+
+          <div class="panel info-panel">
+            <div class="info-row">
+              <span class="info-key">Application Name</span>
+              <span class="info-val" id="infoAppName">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Version</span>
+              <span class="info-val" id="infoVersion">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Environment</span>
+              <span class="info-val" id="infoEnv">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Backend Status</span>
+              <span class="info-val" id="infoBackendStatus">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Database Connection Status</span>
+              <span class="info-val" id="infoDbStatus">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Java Runtime</span>
+              <span class="info-val" id="infoJava">—</span>
+            </div>
+            <div class="info-row">
+              <span class="info-key">Server Time</span>
+              <span class="info-val" id="infoTime">—</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ───── D. User Details Modal ───── -->
+  <div class="modal-overlay hidden" id="userModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">User Details</h3>
+        <button class="icon-btn" id="closeUserModal" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body" id="userModalBody">
+        <div class="loading-box">Loading user details…</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="closeUserModalBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── Edit User Modal ───── -->
+  <div class="modal-overlay hidden" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editModalTitle">Edit User</h3>
+        <button class="icon-btn" id="closeEditModal" aria-label="Close edit modal">✕</button>
+      </div>
+      <form id="editUserForm" novalidate>
+        <div class="modal-body">
+          <div class="field">
+            <label for="editName">Full Name</label>
+            <input type="text" id="editName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off" required>
+            <span class="field-error" id="errEditName"></span>
+          </div>
+          <div class="field">
+            <label for="editEmail">Email Address</label>
+            <input type="email" id="editEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off"
+              required>
+            <span class="field-error" id="errEditEmail"></span>
+          </div>
+          <div class="field">
+            <label for="editAge">Age</label>
+            <input type="number" id="editAge" placeholder="e.g. 24" min="1" max="150" autocomplete="off" required>
+            <span class="field-error" id="errEditAge"></span>
+          </div>
+          <div class="form-banner hidden" id="editApiError"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelEditBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveEditBtn">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ───── Delete Confirmation Dialog ───── -->
+  <div class="modal-overlay hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="confirmTitle">Confirm Delete</h3>
+        <button class="icon-btn" id="closeConfirmModal" aria-label="Close dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" id="confirmText">Are you sure you want to delete this user?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+        <button class="btn btn-primary" id="confirmDeleteBtn">Delete User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <button class="bottom-nav-item active" data-page="dashboard">
+      <span class="bottom-nav-icon">◫</span>
+      <span>Home</span>
+    </button>
+    <button class="bottom-nav-item" data-page="users">
+      <span class="bottom-nav-icon">☰</span>
+      <span>Users</span>
+    </button>
+    <button class="bottom-nav-item" data-page="add-user">
+      <span class="bottom-nav-icon">＋</span>
+      <span>Add</span>
+    </button>
+    <button class="bottom-nav-item" data-page="app-info">
+      <span class="bottom-nav-icon">ⓘ</span>
+      <span>Info</span>
+    </button>
+  </nav>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/app.js?v=9"></script>
+</body>
+
+</html>

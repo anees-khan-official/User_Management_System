@@ -25,7 +25,6 @@
       <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
         <button type="button" class="auth-tab active" data-auth-tab="user-login">User Login</button>
         <button type="button" class="auth-tab" data-auth-tab="user-signup">Create Account</button>
-        <button type="button" class="auth-tab" data-auth-tab="admin-login">Admin</button>
       </div>
 
       <!-- User Login Form -->
@@ -60,8 +59,26 @@
         <button type="submit" class="btn btn-primary login-submit-btn">Create Account</button>
       </form>
 
-      <!-- Admin Login Form -->
-      <form id="loginForm" class="auth-form hidden" novalidate>
+      <div class="auth-switch">
+        <span class="auth-switch-text">Admin access?</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="goAdminLoginBtn">Admin Login</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ───── Admin Login Screen (Separate, distinct page) ───── -->
+  <div class="login-screen admin-login-screen" id="adminLoginScreen" hidden>
+    <button class="icon-btn login-theme-btn" id="adminLoginThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
+    <div class="login-card panel">
+      <div class="login-header">
+        <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo login-logo">
+        <div>
+          <h1 class="login-title">User Management System</h1>
+          <p class="login-subtitle">Admin Sign In</p>
+        </div>
+      </div>
+      <form id="loginForm" class="auth-form" novalidate>
         <div class="field">
           <label for="loginEmail">Admin Email</label>
           <input type="email" id="loginEmail" placeholder="Enter admin email" autocomplete="username" required>
@@ -72,6 +89,7 @@
         </div>
         <div class="form-banner hidden" id="loginError"></div>
         <button type="submit" class="btn btn-primary login-submit-btn" id="loginSubmitBtn">Admin Sign In</button>
+        <button type="button" class="btn btn-secondary login-back-btn" id="adminLoginBackBtn">Back to User Login</button>
       </form>
     </div>
   </div>
