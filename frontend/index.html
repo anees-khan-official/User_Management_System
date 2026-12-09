@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Management System</title>
   <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 
 <body>
@@ -78,6 +78,7 @@
     </header>
 
     <main class="user-panel-main">
+      <section class="user-page active" id="upage-details">
       <div class="section-header">
         <div>
           <h2 class="section-title">Your Details</h2>
@@ -113,7 +114,73 @@
           </div>
         </form>
       </div>
+      </section>
+
+      <!-- User Profile -->
+      <section class="user-page" id="upage-profile">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">My Profile</h2>
+            <p class="section-subtitle">Your account information.</p>
+          </div>
+        </div>
+        <div class="panel form-card user-form-card">
+          <div class="user-profile-head">
+            <div class="user-avatar" id="upAvatar">U</div>
+            <div>
+              <div class="user-profile-name" id="upProfileName">—</div>
+              <div class="user-profile-email" id="upProfileEmail">—</div>
+            </div>
+          </div>
+          <div class="user-profile-rows">
+            <div class="user-profile-row"><span>Account Type</span><strong>User</strong></div>
+            <div class="user-profile-row"><span>Status</span><strong>Active</strong></div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary" data-user-goto="details">Update My Details</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- User Help -->
+      <section class="user-page" id="upage-help">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Help</h2>
+            <p class="section-subtitle">How to use the User Portal.</p>
+          </div>
+        </div>
+        <div class="panel form-card user-form-card">
+          <ol class="user-help-list">
+            <li>Open <strong>Details</strong> from the bottom menu.</li>
+            <li>Check your name and email, then enter your age.</li>
+            <li>Press <strong>Save</strong> to submit your record.</li>
+            <li>Use <strong>Logout</strong> when you are done.</li>
+          </ol>
+          <p class="user-help-note">If saving fails, the server may be offline. Please try again later or contact the admin.</p>
+        </div>
+      </section>
     </main>
+
+    <!-- User Panel Bottom Navigation (user-only) -->
+    <nav class="user-bottom-nav" aria-label="User Navigation">
+      <button class="user-nav-item active" data-upage="details" type="button">
+        <span class="bottom-nav-icon">✎</span>
+        <span>Details</span>
+      </button>
+      <button class="user-nav-item" data-upage="profile" type="button">
+        <span class="bottom-nav-icon">◉</span>
+        <span>Profile</span>
+      </button>
+      <button class="user-nav-item" data-upage="help" type="button">
+        <span class="bottom-nav-icon">?</span>
+        <span>Help</span>
+      </button>
+      <button class="user-nav-item" id="userNavLogoutBtn" type="button">
+        <span class="bottom-nav-icon">⏻</span>
+        <span>Logout</span>
+      </button>
+    </nav>
   </div>
 
   <div class="app-shell hidden" id="appShell">
@@ -463,7 +530,7 @@
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="js/app.js?v=10"></script>
+  <script src="js/app.js?v=11"></script>
 </body>
 
 </html>

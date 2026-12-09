@@ -913,6 +913,37 @@ if ($('#logoutBtn')) $('#logoutBtn').addEventListener('click', logoutAll);
 if ($('#mobileLogoutBtn')) $('#mobileLogoutBtn').addEventListener('click', logoutAll);
 if ($('#userLogoutBtn')) $('#userLogoutBtn').addEventListener('click', logoutAll);
 
+/* ── User Panel Pages (Details / Profile / Help) ── */
+function showUserPage(name) {
+  $$('.user-nav-item[data-upage]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.upage === name);
+  });
+  $$('.user-page').forEach(sec => {
+    sec.classList.toggle('active', sec.id === 'upage-' + name);
+  });
+  if (name === 'profile') {
+    let u = null;
+    try { u = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null'); } catch {}
+    const name_ = (u && u.name) || 'User';
+    $('#upProfileName').textContent = name_;
+    $('#upProfileEmail').textContent = (u && u.email) || '—';
+    $('#upAvatar').textContent = name_.charAt(0).toUpperCase();
+  }
+  window.scrollTo(0, 0);
+}
+
+$$('.user-nav-item[data-upage]').forEach(btn => {
+  btn.addEventListener('click', () => showUserPage(btn.dataset.upage));
+});
+$$('[data-user-goto]').forEach(btn => {
+  btn.addEventListener('click', () => showUserPage(btn.dataset.userGoto));
+});
+if ($('#userNavLogoutBtn')) $('#userNavLogoutBtn').addEventListener('click', logoutAll);
+/* After any logout, next login opens on the Details page */
+['#userLogoutBtn', '#userNavLogoutBtn'].forEach(sel => {
+  if ($(sel)) $(sel).addEventListener('click', () => showUserPage('details'));
+});
+
 /* ── Init ── */
 const savedRole = localStorage.getItem(AUTH_ROLE_KEY);
 if (savedRole === 'admin' && localStorage.getItem(AUTH_KEY) === 'true') {
