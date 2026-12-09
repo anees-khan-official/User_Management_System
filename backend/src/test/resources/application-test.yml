@@ -18,10 +18,3 @@ spring:
 app:
   version: 1.0.0-test
   environment: test
-  security:
-    jwt-secret: test-secret-key-that-is-at-least-32-characters-long
-    access-token-ttl: PT1M
-    refresh-token-ttl: PT2M
-    cookie-secure: true
-    admin-email: admin@test.com
-    admin-password: AdminPass123

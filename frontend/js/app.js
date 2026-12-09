@@ -53,53 +53,11 @@ const API_BASE = ((window.location.hostname === 'localhost' || window.location.h
   : (window.location.port === '8060' ? '/app' : '');
 let USERS_PATH = null;
 
-/* ── Auth state: access token lives ONLY in memory (never localStorage) ── */
-let accessToken = null;
-let currentAccount = null;   // { name, email, role }
-let refreshPromise = null;   // shared, so parallel 401s trigger only one refresh
-
-async function rawFetch(path, options = {}) {
-  const headers = { ...(options.headers || {}) };
-  if (accessToken) headers['Authorization'] = 'Bearer ' + accessToken;
-  const res = await fetch(API_BASE + path, { ...options, headers, credentials: 'include' });
+async function api(path, options) {
+  const res = await fetch(API_BASE + path, options);
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const body = isJson ? await res.json() : null;
   return { ok: res.ok, status: res.status, body };
-}
-
-/* Uses the HttpOnly refresh cookie to get a new access token. */
-function refreshAccessToken() {
-  if (!refreshPromise) {
-    refreshPromise = (async () => {
-      try {
-        const res = await fetch(API_BASE + '/api/auth/refresh', { method: 'POST', credentials: 'include' });
-        if (!res.ok) return false;
-        const body = await res.json();
-        accessToken = body.accessToken;
-        currentAccount = body.account;
-        return true;
-      } catch {
-        return false;
-      } finally {
-        refreshPromise = null;
-      }
-    })();
-  }
-  return refreshPromise;
-}
-
-async function api(path, options) {
-  let r = await rawFetch(path, options);
-  const isAuthCall = path.startsWith('/api/auth/');
-  if (r.status === 401 && !isAuthCall && accessToken) {
-    // Access token expired → refresh once, then retry the original request
-    if (await refreshAccessToken()) {
-      r = await rawFetch(path, options);
-    } else {
-      sessionExpired();
-    }
-  }
-  return r;
 }
 
 async function resolveUsersPath() {
@@ -730,11 +688,25 @@ function formatDate(iso) {
   });
 }
 
-/* ── Auth Gate (single login for Admin & User, backed by JWT API) ── */
+/* ── Auth Gate (User Login, User Signup, Admin Login) ── */
+const ADMIN_EMAIL = 'aneesgul729@gmail.com';
+const ADMIN_PASS = 'Aneeskhan12345';
+const AUTH_KEY = 'ums_admin_auth';
+const AUTH_ROLE_KEY = 'ums_auth_role';
+const USER_ACCOUNTS_KEY = 'ums_user_accounts';
+const CURRENT_USER_KEY = 'ums_current_user';
 
-// Remove data left by the old localStorage-based login (it held plain-text passwords)
-['ums_admin_auth', 'ums_auth_role', 'ums_user_accounts', 'ums_current_user']
-  .forEach(k => localStorage.removeItem(k));
+function getUserAccounts() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_ACCOUNTS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function saveUserAccounts(accounts) {
+  localStorage.setItem(USER_ACCOUNTS_KEY, JSON.stringify(accounts));
+}
 
 function switchAuthTab(tabName) {
   $$('.auth-tab').forEach(btn => {
@@ -748,7 +720,7 @@ function switchAuthTab(tabName) {
   };
   $('#authSubtitle').textContent = subtitles[tabName] || 'Sign in';
 
-  ['#userLoginError', '#userSignupError'].forEach(sel => {
+  ['#userLoginError', '#userSignupError', '#loginError'].forEach(sel => {
     const el = $(sel);
     if (el) {
       el.textContent = '';
@@ -786,81 +758,22 @@ function enterUserPanel(userObj) {
   $('#upApiSuccess').classList.add('hidden');
 }
 
-/* Open the right screen for the signed-in account's role */
-function enterByRole() {
-  if (currentAccount?.role === 'ADMIN') {
-    enterAdminApp();
-  } else {
-    enterUserPanel(currentAccount);
-  }
-}
-
-function showLoginScreen() {
-  accessToken = null;
-  currentAccount = null;
+function logoutAll() {
+  localStorage.removeItem(AUTH_KEY);
+  localStorage.removeItem(AUTH_ROLE_KEY);
+  localStorage.removeItem(CURRENT_USER_KEY);
   clearInterval(dashTimer);
   $('#appShell').classList.add('hidden');
   $('#userPanel').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
   $('#userLoginForm').reset();
   $('#userSignupForm').reset();
-  if (typeof showUserPage === 'function') showUserPage('details');
   switchAuthTab('user-login');
-}
-
-/* Refresh token expired / revoked → back to login */
-function sessionExpired() {
-  if (!accessToken && !currentAccount) return;
-  showLoginScreen();
-  toast('Session expired, please log in again', true);
-}
-
-async function logoutAll() {
-  try {
-    // Revokes the refresh token on the server and clears the cookie
-    await fetch(API_BASE + '/api/auth/logout', { method: 'POST', credentials: 'include' });
-  } catch {
-    // even if the server is unreachable, clear the local session
-  }
-  showLoginScreen();
   toast('Logged out');
 }
 
-function showAuthError(el, msg) {
-  el.textContent = '✕ ' + msg;
-  el.classList.remove('hidden');
-}
-
-async function submitAuth(path, payload, errEl, btn, busyText) {
-  const label = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = busyText;
-  try {
-    const res = await fetch(API_BASE + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(payload)
-    });
-    const isJson = res.headers.get('content-type')?.includes('application/json');
-    const body = isJson ? await res.json() : null;
-    if (!res.ok) {
-      return { ok: false, status: res.status, message: body?.message };
-    }
-    accessToken = body.accessToken;
-    currentAccount = body.account;
-    return { ok: true };
-  } catch {
-    showAuthError(errEl, 'Server is unreachable. Please try again.');
-    return { ok: false, status: 0, handled: true };
-  } finally {
-    btn.disabled = false;
-    btn.textContent = label;
-  }
-}
-
-/* Create Account (always a USER account) */
-$('#userSignupForm').addEventListener('submit', async (e) => {
+/* User Signup */
+$('#userSignupForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const errEl = $('#userSignupError');
   errEl.classList.add('hidden');
@@ -869,42 +782,76 @@ $('#userSignupForm').addEventListener('submit', async (e) => {
   const email = $('#signupEmail').value.trim().toLowerCase();
   const password = $('#signupPassword').value;
 
-  if (!name) return showAuthError(errEl, 'Full name is required.');
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAuthError(errEl, 'Enter a valid email address.');
-  if (!password || password.length < 6) return showAuthError(errEl, 'Password must be at least 6 characters.');
-
-  const btn = $('#userSignupForm button[type="submit"]');
-  const r = await submitAuth('/api/auth/signup', { name, email, password }, errEl, btn, 'Creating…');
-  if (r.ok) {
-    enterByRole();
-    toast('Account created & signed in');
-  } else if (!r.handled) {
-    showAuthError(errEl, r.status === 409
-      ? 'An account with this email already exists.'
-      : (r.message || 'Could not create account.'));
+  if (!name) {
+    errEl.textContent = '✕ Full name is required.';
+    errEl.classList.remove('hidden');
+    return;
   }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errEl.textContent = '✕ Enter a valid email address.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!password || password.length < 6) {
+    errEl.textContent = '✕ Password must be at least 6 characters.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (email === ADMIN_EMAIL) {
+    errEl.textContent = '✕ This email is reserved for Admin.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const accounts = getUserAccounts();
+  if (accounts.some(a => a.email === email)) {
+    errEl.textContent = '✕ An account with this email already exists.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const newUser = { name, email, password };
+  accounts.push(newUser);
+  saveUserAccounts(accounts);
+  localStorage.setItem(AUTH_ROLE_KEY, 'user');
+  localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ name, email }));
+  enterUserPanel({ name, email });
+  toast('Account created & signed in');
 });
 
-/* Login (Admin & User) */
-$('#userLoginForm').addEventListener('submit', async (e) => {
+/* User Login */
+$('#userLoginForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const errEl = $('#userLoginError');
   errEl.classList.add('hidden');
 
   const email = $('#userLoginEmail').value.trim().toLowerCase();
   const password = $('#userLoginPassword').value;
-  if (!email || !password) return showAuthError(errEl, 'Enter your email and password.');
 
-  const btn = $('#userLoginForm button[type="submit"]');
-  const r = await submitAuth('/api/auth/login', { email, password }, errEl, btn, 'Signing in…');
-  if (r.ok) {
-    enterByRole();
-    toast(currentAccount.role === 'ADMIN' ? 'Signed in as Admin' : 'Signed in');
-  } else if (!r.handled) {
-    showAuthError(errEl, r.status === 401 ? 'Invalid email or password.' : (r.message || 'Login failed.'));
+  /* Admin credentials → Admin app */
+  if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
+    localStorage.setItem(AUTH_KEY, 'true');
+    localStorage.setItem(AUTH_ROLE_KEY, 'admin');
+    enterAdminApp();
+    toast('Signed in as Admin');
+    return;
+  }
+
+  const accounts = getUserAccounts();
+  const found = accounts.find(a => a.email === email && a.password === password);
+
+  if (!found) {
+    errEl.textContent = '✕ Invalid email or password.';
+    errEl.classList.remove('hidden');
     $('#userLoginPassword').value = '';
     $('#userLoginPassword').focus();
+    return;
   }
+
+  localStorage.setItem(AUTH_ROLE_KEY, 'user');
+  localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ name: found.name, email: found.email }));
+  enterUserPanel({ name: found.name, email: found.email });
+  toast('Signed in');
 });
 
 /* Restricted User Panel Save (Name, Email, Age -> POST /api/users) */
@@ -975,7 +922,8 @@ function showUserPage(name) {
     sec.classList.toggle('active', sec.id === 'upage-' + name);
   });
   if (name === 'profile') {
-    const u = currentAccount;
+    let u = null;
+    try { u = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null'); } catch {}
     const name_ = (u && u.name) || 'User';
     $('#upProfileName').textContent = name_;
     $('#upProfileEmail').textContent = (u && u.email) || '—';
@@ -991,15 +939,22 @@ $$('[data-user-goto]').forEach(btn => {
   btn.addEventListener('click', () => showUserPage(btn.dataset.userGoto));
 });
 if ($('#userNavLogoutBtn')) $('#userNavLogoutBtn').addEventListener('click', logoutAll);
+/* After any logout, next login opens on the Details page */
+['#userLogoutBtn', '#userNavLogoutBtn'].forEach(sel => {
+  if ($(sel)) $(sel).addEventListener('click', () => showUserPage('details'));
+});
 
-/* ── Init: a page reload loses the in-memory token, so try the refresh cookie ── */
-(async () => {
-  if (await refreshAccessToken()) {
-    enterByRole();
-  } else {
-    $('#loginScreen').classList.remove('hidden');
-    $('#appShell').classList.add('hidden');
-    $('#userPanel').classList.add('hidden');
-    switchAuthTab('user-login');
-  }
-})();
+/* ── Init ── */
+const savedRole = localStorage.getItem(AUTH_ROLE_KEY);
+if (savedRole === 'admin' && localStorage.getItem(AUTH_KEY) === 'true') {
+  enterAdminApp();
+} else if (savedRole === 'user') {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null'); } catch {}
+  enterUserPanel(u);
+} else {
+  $('#loginScreen').classList.remove('hidden');
+  $('#appShell').classList.add('hidden');
+  $('#userPanel').classList.add('hidden');
+  switchAuthTab('user-login');
+}
