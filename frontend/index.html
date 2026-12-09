@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Management System</title>
   <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 
 <body>
-  <!-- ───── Admin Login Screen ───── -->
+  <!-- ───── Auth Screen (User Login / Create Account / Admin Login) ───── -->
   <div class="login-screen" id="loginScreen">
     <button class="icon-btn login-theme-btn" id="loginThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
     <div class="login-card panel">
@@ -18,26 +18,116 @@
         <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo login-logo">
         <div>
           <h1 class="login-title">User Management System</h1>
-          <p class="login-subtitle">Admin Sign In</p>
+          <p class="login-subtitle" id="authSubtitle">Sign in to your account</p>
         </div>
       </div>
 
-      <form id="loginForm" novalidate>
+      <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+        <button type="button" class="auth-tab active" data-auth-tab="user-login">User Login</button>
+        <button type="button" class="auth-tab" data-auth-tab="user-signup">Create Account</button>
+        <button type="button" class="auth-tab" data-auth-tab="admin-login">Admin</button>
+      </div>
+
+      <!-- User Login Form -->
+      <form id="userLoginForm" class="auth-form" novalidate>
+        <div class="field">
+          <label for="userLoginEmail">Email Address</label>
+          <input type="email" id="userLoginEmail" placeholder="Enter your email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="userLoginPassword">Password</label>
+          <input type="password" id="userLoginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+        </div>
+        <div class="form-banner hidden" id="userLoginError"></div>
+        <button type="submit" class="btn btn-primary login-submit-btn">Sign In</button>
+      </form>
+
+      <!-- User Create Account Form -->
+      <form id="userSignupForm" class="auth-form hidden" novalidate>
+        <div class="field">
+          <label for="signupName">Full Name</label>
+          <input type="text" id="signupName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="signupEmail">Email Address</label>
+          <input type="email" id="signupEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="signupPassword">Password</label>
+          <input type="password" id="signupPassword" placeholder="Create a password (min 6 chars)" autocomplete="new-password" required>
+        </div>
+        <div class="form-banner hidden" id="userSignupError"></div>
+        <button type="submit" class="btn btn-primary login-submit-btn">Create Account</button>
+      </form>
+
+      <!-- Admin Login Form -->
+      <form id="loginForm" class="auth-form hidden" novalidate>
         <div class="field">
           <label for="loginEmail">Admin Email</label>
           <input type="email" id="loginEmail" placeholder="Enter admin email" autocomplete="username" required>
         </div>
-
         <div class="field">
           <label for="loginPassword">Password</label>
           <input type="password" id="loginPassword" placeholder="Enter password" autocomplete="current-password" required>
         </div>
-
         <div class="form-banner hidden" id="loginError"></div>
-
-        <button type="submit" class="btn btn-primary login-submit-btn" id="loginSubmitBtn">Sign In</button>
+        <button type="submit" class="btn btn-primary login-submit-btn" id="loginSubmitBtn">Admin Sign In</button>
       </form>
     </div>
+  </div>
+
+  <!-- ───── Restricted User Panel (Only Name, Email, Age + Save) ───── -->
+  <div class="user-panel-shell hidden" id="userPanel">
+    <header class="topbar">
+      <div class="topbar-left">
+        <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo">
+        <div>
+          <h1 class="topbar-title user-portal-title">User Portal</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="icon-btn" id="userThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
+        <button class="btn btn-secondary btn-sm" id="userLogoutBtn" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main class="user-panel-main">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Your Details</h2>
+          <p class="section-subtitle">Enter your name, email, and age to save your record.</p>
+        </div>
+      </div>
+
+      <div class="panel form-card user-form-card">
+        <form id="userPanelForm" novalidate>
+          <div class="field">
+            <label for="upName">Full Name</label>
+            <input type="text" id="upName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off" required>
+            <span class="field-error" id="errUpName"></span>
+          </div>
+
+          <div class="field">
+            <label for="upEmail">Email Address</label>
+            <input type="email" id="upEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off" required>
+            <span class="field-error" id="errUpEmail"></span>
+          </div>
+
+          <div class="field">
+            <label for="upAge">Age</label>
+            <input type="number" id="upAge" placeholder="e.g. 24" min="1" max="150" autocomplete="off" required>
+            <span class="field-error" id="errUpAge"></span>
+          </div>
+
+          <div class="form-banner hidden" id="upApiError"></div>
+          <div class="form-banner hidden" id="upApiSuccess"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="upSaveBtn">Save</button>
+          </div>
+        </form>
+      </div>
+    </main>
   </div>
 
   <div class="app-shell hidden" id="appShell">
@@ -387,7 +477,7 @@
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="js/app.js?v=8"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 
 </html>

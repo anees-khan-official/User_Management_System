@@ -22,8 +22,10 @@ function applyTheme(theme) {
   const icon = theme === 'dark' ? '☀' : '☽';
   const btn = $('#themeToggle');
   const loginBtn = $('#loginThemeToggle');
+  const userBtn = $('#userThemeToggle');
   if (btn) btn.textContent = icon;
   if (loginBtn) loginBtn.textContent = icon;
+  if (userBtn) userBtn.textContent = icon;
   localStorage.setItem('ums_theme', theme);
 }
 
@@ -37,6 +39,9 @@ function toggleTheme() {
 $('#themeToggle').addEventListener('click', toggleTheme);
 if ($('#loginThemeToggle')) {
   $('#loginThemeToggle').addEventListener('click', toggleTheme);
+}
+if ($('#userThemeToggle')) {
+  $('#userThemeToggle').addEventListener('click', toggleTheme);
 }
 
 /* ── API Client ── */
@@ -680,33 +685,167 @@ function formatDate(iso) {
   });
 }
 
-/* ── Admin Auth Gate ── */
+/* ── Auth Gate (User Login, User Signup, Admin Login) ── */
 const ADMIN_EMAIL = 'aneesgul729@gmail.com';
 const ADMIN_PASS = 'Aneeskhan12345';
 const AUTH_KEY = 'ums_admin_auth';
+const AUTH_ROLE_KEY = 'ums_auth_role';
+const USER_ACCOUNTS_KEY = 'ums_user_accounts';
+const CURRENT_USER_KEY = 'ums_current_user';
 
-function isAuthenticated() {
-  return localStorage.getItem(AUTH_KEY) === 'true';
+function getUserAccounts() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_ACCOUNTS_KEY) || '[]');
+  } catch {
+    return [];
+  }
 }
 
-function enterApp() {
+function saveUserAccounts(accounts) {
+  localStorage.setItem(USER_ACCOUNTS_KEY, JSON.stringify(accounts));
+}
+
+function switchAuthTab(tabName) {
+  $$('.auth-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.authTab === tabName);
+  });
+  $('#userLoginForm').classList.toggle('hidden', tabName !== 'user-login');
+  $('#userSignupForm').classList.toggle('hidden', tabName !== 'user-signup');
+  $('#loginForm').classList.toggle('hidden', tabName !== 'admin-login');
+
+  const subtitles = {
+    'user-login': 'Sign in to your user account',
+    'user-signup': 'Create a new user account',
+    'admin-login': 'Admin Sign In'
+  };
+  $('#authSubtitle').textContent = subtitles[tabName] || 'Sign in';
+
+  ['#userLoginError', '#userSignupError', '#loginError'].forEach(sel => {
+    const el = $(sel);
+    if (el) {
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
+  });
+}
+
+$$('.auth-tab').forEach(btn => {
+  btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab));
+});
+
+function enterAdminApp() {
   $('#loginScreen').classList.add('hidden');
+  $('#userPanel').classList.add('hidden');
   $('#appShell').classList.remove('hidden');
   showPage('dashboard');
 }
 
-function logoutAdmin() {
+function enterUserPanel(userObj) {
+  $('#loginScreen').classList.add('hidden');
+  $('#appShell').classList.add('hidden');
+  $('#userPanel').classList.remove('hidden');
+  clearInterval(dashTimer);
+
+  if (userObj) {
+    $('#upName').value = userObj.name || '';
+    $('#upEmail').value = userObj.email || '';
+  }
+  $('#upAge').value = '';
+  $('#errUpName').textContent = '';
+  $('#errUpEmail').textContent = '';
+  $('#errUpAge').textContent = '';
+  $('#upApiError').classList.add('hidden');
+  $('#upApiSuccess').classList.add('hidden');
+}
+
+function logoutAll() {
   localStorage.removeItem(AUTH_KEY);
+  localStorage.removeItem(AUTH_ROLE_KEY);
+  localStorage.removeItem(CURRENT_USER_KEY);
   clearInterval(dashTimer);
   $('#appShell').classList.add('hidden');
+  $('#userPanel').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
   $('#loginForm').reset();
-  $('#loginError').textContent = '';
-  $('#loginError').classList.add('hidden');
-  $('#loginEmail').focus();
+  $('#userLoginForm').reset();
+  $('#userSignupForm').reset();
+  switchAuthTab('user-login');
   toast('Logged out');
 }
 
+/* User Signup */
+$('#userSignupForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const errEl = $('#userSignupError');
+  errEl.classList.add('hidden');
+
+  const name = $('#signupName').value.trim();
+  const email = $('#signupEmail').value.trim().toLowerCase();
+  const password = $('#signupPassword').value;
+
+  if (!name) {
+    errEl.textContent = '✕ Full name is required.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errEl.textContent = '✕ Enter a valid email address.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!password || password.length < 6) {
+    errEl.textContent = '✕ Password must be at least 6 characters.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (email === ADMIN_EMAIL) {
+    errEl.textContent = '✕ This email is reserved for Admin.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const accounts = getUserAccounts();
+  if (accounts.some(a => a.email === email)) {
+    errEl.textContent = '✕ An account with this email already exists.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const newUser = { name, email, password };
+  accounts.push(newUser);
+  saveUserAccounts(accounts);
+  localStorage.setItem(AUTH_ROLE_KEY, 'user');
+  localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ name, email }));
+  enterUserPanel({ name, email });
+  toast('Account created & signed in');
+});
+
+/* User Login */
+$('#userLoginForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const errEl = $('#userLoginError');
+  errEl.classList.add('hidden');
+
+  const email = $('#userLoginEmail').value.trim().toLowerCase();
+  const password = $('#userLoginPassword').value;
+  const accounts = getUserAccounts();
+  const found = accounts.find(a => a.email === email && a.password === password);
+
+  if (!found) {
+    errEl.textContent = '✕ Invalid user email or password.';
+    errEl.classList.remove('hidden');
+    $('#userLoginPassword').value = '';
+    $('#userLoginPassword').focus();
+    return;
+  }
+
+  localStorage.setItem(AUTH_ROLE_KEY, 'user');
+  localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ name: found.name, email: found.email }));
+  enterUserPanel({ name: found.name, email: found.email });
+  toast('Signed in');
+});
+
+/* Admin Login */
 $('#loginForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const email = $('#loginEmail').value.trim().toLowerCase();
@@ -717,7 +856,8 @@ $('#loginForm').addEventListener('submit', (e) => {
     errEl.textContent = '';
     errEl.classList.add('hidden');
     localStorage.setItem(AUTH_KEY, 'true');
-    enterApp();
+    localStorage.setItem(AUTH_ROLE_KEY, 'admin');
+    enterAdminApp();
     toast('Signed in as Admin');
   } else {
     errEl.textContent = '✕ Invalid admin email or password.';
@@ -727,14 +867,76 @@ $('#loginForm').addEventListener('submit', (e) => {
   }
 });
 
-if ($('#logoutBtn')) $('#logoutBtn').addEventListener('click', logoutAdmin);
-if ($('#mobileLogoutBtn')) $('#mobileLogoutBtn').addEventListener('click', logoutAdmin);
+/* Restricted User Panel Save (Name, Email, Age -> POST /api/users) */
+$('#userPanelForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#errUpName').textContent = '';
+  $('#errUpEmail').textContent = '';
+  $('#errUpAge').textContent = '';
+  $('#upApiError').classList.add('hidden');
+  $('#upApiSuccess').classList.add('hidden');
+
+  const name = $('#upName').value.trim();
+  const email = $('#upEmail').value.trim();
+  const ageRaw = $('#upAge').value.trim();
+  const { valid, errors, age } = validateUserInput(name, email, ageRaw);
+
+  if (!valid) {
+    if (errors.name) $('#errUpName').textContent = errors.name;
+    if (errors.email) $('#errUpEmail').textContent = errors.email;
+    if (errors.age) $('#errUpAge').textContent = errors.age;
+    return;
+  }
+
+  const btn = $('#upSaveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  try {
+    const r = await usersApi('', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, age })
+    });
+
+    if (r.ok) {
+      $('#upApiSuccess').textContent = '✓ Your details have been saved successfully.';
+      $('#upApiSuccess').classList.remove('hidden');
+      $('#upAge').value = '';
+      toast('Details saved successfully');
+    } else if (r.status === 409) {
+      $('#errUpEmail').textContent = '✕ ' + (r.body?.message || 'Email already exists');
+      toast('Email already exists', true);
+    } else {
+      $('#upApiError').textContent = '✕ ' + (r.body?.message || 'Failed to save details');
+      $('#upApiError').classList.remove('hidden');
+      toast('Failed to save', true);
+    }
+  } catch {
+    $('#upApiError').textContent = '✕ Backend API is unreachable';
+    $('#upApiError').classList.remove('hidden');
+    toast('API is unreachable', true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save';
+  }
+});
+
+if ($('#logoutBtn')) $('#logoutBtn').addEventListener('click', logoutAll);
+if ($('#mobileLogoutBtn')) $('#mobileLogoutBtn').addEventListener('click', logoutAll);
+if ($('#userLogoutBtn')) $('#userLogoutBtn').addEventListener('click', logoutAll);
 
 /* ── Init ── */
-if (isAuthenticated()) {
-  enterApp();
+const savedRole = localStorage.getItem(AUTH_ROLE_KEY);
+if (savedRole === 'admin' && localStorage.getItem(AUTH_KEY) === 'true') {
+  enterAdminApp();
+} else if (savedRole === 'user') {
+  let u = null;
+  try { u = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null'); } catch {}
+  enterUserPanel(u);
 } else {
   $('#loginScreen').classList.remove('hidden');
   $('#appShell').classList.add('hidden');
-  $('#loginEmail').focus();
+  $('#userPanel').classList.add('hidden');
+  switchAuthTab('user-login');
 }
