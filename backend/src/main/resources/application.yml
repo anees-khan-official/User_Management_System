@@ -1,5 +1,9 @@
 server:
   port: ${SERVER_PORT:8081}
+  # Behind nginx (HTTPS ends at nginx): trust X-Forwarded-Proto/Host from the
+  # internal proxy, so the app knows the real https:// origin. Without this,
+  # browser requests (Origin: https://...) are rejected as "Invalid CORS request".
+  forward-headers-strategy: native
 
 spring:
   datasource:
