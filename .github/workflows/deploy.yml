@@ -31,13 +31,27 @@ jobs:
     steps:
       - name: Deploy to server over SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: JWT_SECRET,ADMIN_EMAIL,ADMIN_PASSWORD
           script_stop: true
           script: |
             cd ${{ secrets.DEPLOY_PATH }}
+            # Stop before touching the running app if auth secrets are missing
+            if [ -z "$JWT_SECRET" ] || [ -z "$ADMIN_EMAIL" ] || [ -z "$ADMIN_PASSWORD" ]; then
+              echo "Missing GitHub secret(s): JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD. Old version is still running."
+              exit 1
+            fi
+            # Write auth secrets from GitHub Secrets into the server's .env
+            touch .env
+            sed -i '/^JWT_SECRET=/d;/^ADMIN_EMAIL=/d;/^ADMIN_PASSWORD=/d' .env
+            printf 'JWT_SECRET=%s\nADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' "$JWT_SECRET" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" >> .env
             git pull origin main
             docker compose up -d --build
             docker compose restart nginx
