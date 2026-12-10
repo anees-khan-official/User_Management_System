@@ -30,6 +30,12 @@ services:
       APP_VERSION: ${APP_VERSION}
       APP_ENV: ${APP_ENV}
       DDL_AUTO: update
+      JWT_SECRET: ${JWT_SECRET}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-PT1M}
+      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-PT2M}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
