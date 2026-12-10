@@ -845,7 +845,7 @@ async function submitAuth(path, payload, errEl, btn, busyText) {
     const isJson = res.headers.get('content-type')?.includes('application/json');
     const body = isJson ? await res.json() : null;
     if (!res.ok) {
-      return { ok: false, status: res.status, message: body?.message };
+      return { ok: false, status: res.status, message: body?.message, body };
     }
     accessToken = body.accessToken;
     currentAccount = body.account;
@@ -885,6 +885,59 @@ $('#userSignupForm').addEventListener('submit', async (e) => {
   }
 });
 
+/* ── Login protection UI: CAPTCHA + temporary lockout countdown ── */
+let captchaId = null;
+let lockTimer = null;
+
+async function loadCaptcha() {
+  $('#captchaAnswer').value = '';
+  captchaId = null;
+  try {
+    const res = await fetch(API_BASE + '/api/auth/captcha', { credentials: 'include', cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    const body = await res.json();
+    captchaId = body.captchaId;
+    $('#captchaImage').src = body.image;
+  } catch {
+    $('#captchaImage').removeAttribute('src');
+    $('#captchaImage').alt = 'Could not load CAPTCHA, press ↻';
+  }
+}
+
+function showCaptcha() {
+  $('#captchaBox').classList.remove('hidden');
+  loadCaptcha();
+}
+
+function hideCaptcha() {
+  $('#captchaBox').classList.add('hidden');
+  $('#captchaAnswer').value = '';
+  captchaId = null;
+}
+
+function startLockCountdown(seconds, errEl, btn) {
+  clearInterval(lockTimer);
+  let left = seconds;
+  const label = 'Sign In';
+  const tick = () => {
+    if (left <= 0) {
+      clearInterval(lockTimer);
+      btn.disabled = false;
+      btn.textContent = label;
+      errEl.classList.add('hidden');
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = `Locked (${left}s)`;
+    showAuthError(errEl, `Too many failed attempts. Try again in ${left} seconds.`);
+    left--;
+  };
+  tick();
+  lockTimer = setInterval(tick, 1000);
+}
+
+$('#captchaRefreshBtn').addEventListener('click', loadCaptcha);
+
 /* Login (Admin & User) */
 $('#userLoginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -895,16 +948,35 @@ $('#userLoginForm').addEventListener('submit', async (e) => {
   const password = $('#userLoginPassword').value;
   if (!email || !password) return showAuthError(errEl, 'Enter your email and password.');
 
+  const payload = { email, password };
+  const captchaVisible = !$('#captchaBox').classList.contains('hidden');
+  if (captchaVisible) {
+    const answer = $('#captchaAnswer').value.trim();
+    if (!answer) return showAuthError(errEl, 'Enter the characters shown in the image.');
+    payload.captchaId = captchaId;
+    payload.captchaAnswer = answer;
+  }
+
   const btn = $('#userLoginForm button[type="submit"]');
-  const r = await submitAuth('/api/auth/login', { email, password }, errEl, btn, 'Signing in…');
+  const r = await submitAuth('/api/auth/login', payload, errEl, btn, 'Signing in…');
   if (r.ok) {
+    hideCaptcha();
     enterByRole();
     toast(currentAccount.role === 'ADMIN' ? 'Signed in as Admin' : 'Signed in');
-  } else if (!r.handled) {
-    showAuthError(errEl, r.status === 401 ? 'Invalid email or password.' : (r.message || 'Login failed.'));
-    $('#userLoginPassword').value = '';
-    $('#userLoginPassword').focus();
+    return;
   }
+  if (r.handled) return;
+
+  // Any failure uses up the CAPTCHA, so show a fresh one when the server asks for it
+  if (r.body?.captchaRequired) showCaptcha();
+
+  if (r.status === 429) {
+    startLockCountdown(r.body?.retryAfterSeconds || 60, errEl, btn);
+  } else {
+    showAuthError(errEl, r.message || 'Login failed.');
+  }
+  $('#userLoginPassword').value = '';
+  $('#userLoginPassword').focus();
 });
 
 /* Restricted User Panel Save (Name, Email, Age -> POST /api/users) */

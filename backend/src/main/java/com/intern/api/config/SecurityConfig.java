@@ -44,6 +44,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/signup", "/api/auth/login",
                         "/api/auth/refresh", "/api/auth/logout").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/auth/captcha").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
                 // Users (and admin) may submit their own details
                 .requestMatchers(HttpMethod.POST, "/api/users").hasAnyRole("USER", "ADMIN")

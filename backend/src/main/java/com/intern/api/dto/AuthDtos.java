@@ -12,7 +12,15 @@ public final class AuthDtos {
 
     public record LoginRequest(
             @NotBlank(message = "Email is required") @Email(message = "Email must be valid") String email,
-            @NotBlank(message = "Password is required") String password) {}
+            @NotBlank(message = "Password is required") String password,
+            /* Only needed after a failed attempt (see captchaRequired in the 401 response) */
+            String captchaId,
+            String captchaAnswer) {
+
+        public LoginRequest(String email, String password) {
+            this(email, password, null, null);
+        }
+    }
 
     public record SignupRequest(
             @NotBlank(message = "Name is required") @Size(max = 100, message = "Name must not exceed 100 characters") String name,

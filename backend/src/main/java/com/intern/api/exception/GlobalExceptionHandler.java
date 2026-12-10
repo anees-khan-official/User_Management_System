@@ -41,6 +41,23 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
     }
 
+    @ExceptionHandler(LoginFailedException.class)
+    public ResponseEntity<Map<String, Object>> handleLoginFailed(LoginFailedException ex) {
+        ResponseEntity<Map<String, Object>> res = buildResponse(HttpStatus.UNAUTHORIZED, "Unauthorized", ex.getMessage());
+        res.getBody().put("captchaRequired", ex.isCaptchaRequired());
+        return res;
+    }
+
+    @ExceptionHandler(LoginLockedException.class)
+    public ResponseEntity<Map<String, Object>> handleLoginLocked(LoginLockedException ex) {
+        ResponseEntity<Map<String, Object>> res = buildResponse(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex.getMessage());
+        res.getBody().put("retryAfterSeconds", ex.getRetryAfterSeconds());
+        res.getBody().put("captchaRequired", true);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(res.getBody());
+    }
+
     @ExceptionHandler(AuthException.class)
     public ResponseEntity<Map<String, Object>> handleAuth(AuthException ex) {
         ResponseEntity<Map<String, Object>> res = buildResponse(HttpStatus.UNAUTHORIZED, "Unauthorized", ex.getMessage());

@@ -474,6 +474,34 @@ body::before {
   display: none;
 }
 
+/* ── Login CAPTCHA ── */
+.captcha-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.captcha-img {
+  width: 170px;
+  height: 56px;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--border);
+  background: #f2f2f2;
+  object-fit: cover;
+}
+
+.captcha-refresh {
+  font-size: 16px;
+  line-height: 1;
+  padding: 8px 12px;
+}
+
+#captchaAnswer {
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
 /* Hide mobile bottom nav while the login screen is shown */
 body:has(#loginScreen:not(.hidden)) .mobile-bottom-nav {
   display: none !important;

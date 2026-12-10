@@ -8,6 +8,8 @@ RUN mvn -q -B clean package -DskipTests
 
 # Stage 2: runtime
 FROM eclipse-temurin:17-jre-alpine
+# Fonts are needed to draw the CAPTCHA image (Alpine ships without any)
+RUN apk add --no-cache fontconfig ttf-dejavu
 RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
 COPY --from=build /build/target/app.war app.war

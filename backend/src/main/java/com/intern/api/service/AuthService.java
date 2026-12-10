@@ -8,7 +8,11 @@ import com.intern.api.model.RefreshToken;
 import com.intern.api.model.Role;
 import com.intern.api.repository.AccountRepository;
 import com.intern.api.repository.RefreshTokenRepository;
+import com.intern.api.exception.LoginFailedException;
+import com.intern.api.exception.LoginLockedException;
+import com.intern.api.security.CaptchaService;
 import com.intern.api.security.JwtService;
+import com.intern.api.security.LoginProtectionService;
 import com.intern.api.security.SecurityProperties;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,14 +37,19 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final SecurityProperties props;
+    private final LoginProtectionService loginProtection;
+    private final CaptchaService captchaService;
 
     public AuthService(AccountRepository accounts, RefreshTokenRepository refreshTokens,
-                       PasswordEncoder passwordEncoder, JwtService jwtService, SecurityProperties props) {
+                       PasswordEncoder passwordEncoder, JwtService jwtService, SecurityProperties props,
+                       LoginProtectionService loginProtection, CaptchaService captchaService) {
         this.accounts = accounts;
         this.refreshTokens = refreshTokens;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.props = props;
+        this.loginProtection = loginProtection;
+        this.captchaService = captchaService;
     }
 
     /** Public signup always creates a USER. Admin comes only from environment variables. */
@@ -55,12 +64,49 @@ public class AuthService {
         return issueTokens(account);
     }
 
+    /**
+     * Login with brute-force protection:
+     * 1. locked (too many failures) -> 429, password is not even checked
+     * 2. CAPTCHA required after a failure -> must be solved first
+     * 3. wrong password -> failure recorded (may start a lockout)
+     */
     @Transactional
-    public IssuedTokens login(LoginRequest req) {
-        Account account = accounts.findByEmail(normalize(req.email()))
+    public IssuedTokens login(LoginRequest req, String clientIp) {
+        String email = normalize(req.email());
+
+        long locked = loginProtection.lockedSecondsRemaining(email, clientIp);
+        if (locked > 0) {
+            throw new LoginLockedException(locked);
+        }
+
+        if (loginProtection.isCaptchaRequired(email, clientIp)) {
+            if (req.captchaId() == null || req.captchaAnswer() == null || req.captchaAnswer().isBlank()) {
+                throw new LoginFailedException("Please complete the CAPTCHA", true);
+            }
+            if (!captchaService.verify(req.captchaId(), req.captchaAnswer())) {
+                failAndMaybeLock(email, clientIp);
+                throw new LoginFailedException("Incorrect CAPTCHA, please try again", true);
+            }
+        }
+
+        Account account = accounts.findByEmail(email)
                 .filter(a -> passwordEncoder.matches(req.password(), a.getPasswordHash()))
-                .orElseThrow(() -> new AuthException("Invalid email or password"));
+                .orElse(null);
+        if (account == null) {
+            failAndMaybeLock(email, clientIp);
+            throw new LoginFailedException("Invalid email or password", true);
+        }
+
+        loginProtection.recordSuccess(email);
         return issueTokens(account);
+    }
+
+    private void failAndMaybeLock(String email, String clientIp) {
+        loginProtection.recordFailure(email, clientIp);
+        long locked = loginProtection.lockedSecondsRemaining(email, clientIp);
+        if (locked > 0) {
+            throw new LoginLockedException(locked);
+        }
     }
 
     /**

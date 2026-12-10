@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Management System</title>
   <link rel="icon" type="image/png" href="assets/logo.png">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 
 <body>
@@ -36,6 +36,15 @@
         <div class="field">
           <label for="userLoginPassword">Password</label>
           <input type="password" id="userLoginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+        </div>
+        <!-- CAPTCHA: shown only after a failed login attempt -->
+        <div class="field captcha-field hidden" id="captchaBox">
+          <label for="captchaAnswer">Security Check</label>
+          <div class="captcha-row">
+            <img id="captchaImage" class="captcha-img" alt="CAPTCHA image">
+            <button type="button" class="btn btn-secondary btn-sm captcha-refresh" id="captchaRefreshBtn" title="Get a new image" aria-label="Get a new CAPTCHA image">↻</button>
+          </div>
+          <input type="text" id="captchaAnswer" placeholder="Enter the characters above" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10">
         </div>
         <div class="form-banner hidden" id="userLoginError"></div>
         <button type="submit" class="btn btn-primary login-submit-btn">Sign In</button>
@@ -530,7 +539,7 @@
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="js/app.js?v=12"></script>
+  <script src="js/app.js?v=13"></script>
 </body>
 
 </html>

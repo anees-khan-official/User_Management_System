@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.intern.api.repository.AccountRepository;
 import com.intern.api.repository.RefreshTokenRepository;
 import com.intern.api.repository.UserRepository;
+import com.intern.api.security.CaptchaService;
+import com.intern.api.security.LoginProtectionService;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
@@ -39,9 +41,12 @@ class AuthControllerTest {
     @Autowired private AccountRepository accountRepository;
     @Autowired private RefreshTokenRepository refreshTokenRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private LoginProtectionService loginProtection;
+    @Autowired private CaptchaService captchaService;
 
     @BeforeEach
     void setUp() {
+        loginProtection.clearAll();
         refreshTokenRepository.deleteAll();
         accountRepository.findAll().stream()
                 .filter(a -> !a.getEmail().equals(ADMIN_EMAIL))
@@ -100,6 +105,99 @@ class AuthControllerTest {
     @Test
     void login_unknownEmail_returns401() throws Exception {
         assertThat(login("nobody@test.com", "whatever1").getResponse().getStatus()).isEqualTo(401);
+    }
+
+    /* ── brute-force protection: CAPTCHA + lockout ── */
+
+    private JsonNode newCaptcha() throws Exception {
+        MvcResult r = mockMvc.perform(get("/api/auth/captcha")).andReturn();
+        assertThat(r.getResponse().getStatus()).isEqualTo(200);
+        return objectMapper.readTree(r.getResponse().getContentAsString());
+    }
+
+    private MvcResult loginWithCaptcha(String email, String password, String captchaId, String answer) throws Exception {
+        String body = objectMapper.writeValueAsString(java.util.Map.of(
+                "email", email, "password", password, "captchaId", captchaId, "captchaAnswer", answer));
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andReturn();
+    }
+
+    @Test
+    void captchaEndpoint_isPublic_andReturnsPngImage() throws Exception {
+        JsonNode c = newCaptcha();
+        assertThat(c.get("captchaId").asText()).isNotBlank();
+        assertThat(c.get("image").asText()).startsWith("data:image/png;base64,");
+    }
+
+    @Test
+    void afterFailedLogin_captchaIsRequired_evenWithCorrectPassword() throws Exception {
+        MvcResult fail = login(ADMIN_EMAIL, "wrong-password");
+        assertThat(fail.getResponse().getStatus()).isEqualTo(401);
+        assertThat(objectMapper.readTree(fail.getResponse().getContentAsString())
+                .get("captchaRequired").asBoolean()).isTrue();
+
+        MvcResult noCaptcha = login(ADMIN_EMAIL, ADMIN_PASS);
+        assertThat(noCaptcha.getResponse().getStatus()).isEqualTo(401);
+        assertThat(noCaptcha.getResponse().getContentAsString()).contains("CAPTCHA");
+    }
+
+    @Test
+    void correctCaptcha_andCorrectPassword_logsIn() throws Exception {
+        login(ADMIN_EMAIL, "wrong-password");
+        JsonNode c = newCaptcha();
+        String id = c.get("captchaId").asText();
+        MvcResult ok = loginWithCaptcha(ADMIN_EMAIL, ADMIN_PASS, id, captchaService.peekAnswer(id).toLowerCase());
+        assertThat(ok.getResponse().getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void wrongCaptcha_isRejected_andCaptchaIsSingleUse() throws Exception {
+        login(ADMIN_EMAIL, "wrong-password");
+        JsonNode c = newCaptcha();
+        String id = c.get("captchaId").asText();
+        String answer = captchaService.peekAnswer(id);
+
+        assertThat(loginWithCaptcha(ADMIN_EMAIL, ADMIN_PASS, id, "WRONG").getResponse().getStatus()).isEqualTo(401);
+        // the same CAPTCHA cannot be reused, even with the right answer
+        assertThat(loginWithCaptcha(ADMIN_EMAIL, ADMIN_PASS, id, answer).getResponse().getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void threeFailures_lockLogin_with429_evenForCorrectPassword() throws Exception {
+        assertThat(login(ADMIN_EMAIL, "wrong-1").getResponse().getStatus()).isEqualTo(401);
+
+        String id2 = newCaptcha().get("captchaId").asText();
+        assertThat(loginWithCaptcha(ADMIN_EMAIL, "wrong-2", id2, captchaService.peekAnswer(id2))
+                .getResponse().getStatus()).isEqualTo(401);
+
+        String id3 = newCaptcha().get("captchaId").asText();
+        MvcResult third = loginWithCaptcha(ADMIN_EMAIL, "wrong-3", id3, captchaService.peekAnswer(id3));
+        assertThat(third.getResponse().getStatus()).isEqualTo(429);
+        assertThat(third.getResponse().getHeader("Retry-After")).isNotBlank();
+        assertThat(objectMapper.readTree(third.getResponse().getContentAsString())
+                .get("retryAfterSeconds").asLong()).isBetween(1L, 60L);
+
+        // locked: even the right password + right CAPTCHA is refused
+        String id4 = newCaptcha().get("captchaId").asText();
+        assertThat(loginWithCaptcha(ADMIN_EMAIL, ADMIN_PASS, id4, captchaService.peekAnswer(id4))
+                .getResponse().getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void lockout_isPerEmail_otherAccountsStillWork() throws Exception {
+        signup("Ali Khan", "ali@test.com", "secret123");
+        loginProtection.clearAll();
+
+        login(ADMIN_EMAIL, "wrong-1");
+        String id2 = newCaptcha().get("captchaId").asText();
+        loginWithCaptcha(ADMIN_EMAIL, "wrong-2", id2, captchaService.peekAnswer(id2));
+        String id3 = newCaptcha().get("captchaId").asText();
+        loginWithCaptcha(ADMIN_EMAIL, "wrong-3", id3, captchaService.peekAnswer(id3));
+
+        // same IP, different account: not locked (IP limit is higher), but CAPTCHA needed
+        String id = newCaptcha().get("captchaId").asText();
+        assertThat(loginWithCaptcha("ali@test.com", "secret123", id, captchaService.peekAnswer(id))
+                .getResponse().getStatus()).isEqualTo(200);
     }
 
     /* ── signup ── */

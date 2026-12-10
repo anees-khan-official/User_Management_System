@@ -2,7 +2,9 @@ package com.intern.api.controller;
 
 import com.intern.api.dto.AuthDtos.*;
 import com.intern.api.exception.AuthException;
+import com.intern.api.security.CaptchaService;
 import com.intern.api.security.SecurityProperties;
+import jakarta.servlet.http.HttpServletRequest;
 import com.intern.api.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -21,10 +23,12 @@ public class AuthController {
 
     private final AuthService authService;
     private final SecurityProperties props;
+    private final CaptchaService captchaService;
 
-    public AuthController(AuthService authService, SecurityProperties props) {
+    public AuthController(AuthService authService, SecurityProperties props, CaptchaService captchaService) {
         this.authService = authService;
         this.props = props;
+        this.captchaService = captchaService;
     }
 
     @PostMapping("/signup")
@@ -33,8 +37,18 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return withCookie(HttpStatus.OK, authService.login(request));
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request,
+                                              HttpServletRequest httpRequest) {
+        // Behind nginx, forward-headers-strategy makes this the real client IP
+        return withCookie(HttpStatus.OK, authService.login(request, httpRequest.getRemoteAddr()));
+    }
+
+    /** New image CAPTCHA (needed after a failed login). */
+    @GetMapping("/captcha")
+    public ResponseEntity<CaptchaService.CaptchaImage> captcha() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(captchaService.create());
     }
 
     @PostMapping("/refresh")

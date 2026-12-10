@@ -27,6 +27,27 @@ public class SecurityProperties {
     private String adminPassword;
     private String adminName = "Administrator";
 
+    /** Login protection: max failed attempts per email inside the time window. */
+    private int loginMaxAttempts = 3;
+    /** Same limit per client IP (higher, so a shared office IP is not locked by one user). */
+    private int loginMaxAttemptsPerIp = 10;
+    private Duration loginWindow = Duration.ofSeconds(30);
+    /** How long login is blocked after too many failures. */
+    private Duration loginLockout = Duration.ofMinutes(1);
+    /** After a failed login, a CAPTCHA is required for this long. */
+    private Duration captchaRequiredFor = Duration.ofMinutes(15);
+
+    public int getLoginMaxAttempts() { return loginMaxAttempts; }
+    public void setLoginMaxAttempts(int loginMaxAttempts) { this.loginMaxAttempts = loginMaxAttempts; }
+    public int getLoginMaxAttemptsPerIp() { return loginMaxAttemptsPerIp; }
+    public void setLoginMaxAttemptsPerIp(int loginMaxAttemptsPerIp) { this.loginMaxAttemptsPerIp = loginMaxAttemptsPerIp; }
+    public Duration getLoginWindow() { return loginWindow; }
+    public void setLoginWindow(Duration loginWindow) { this.loginWindow = loginWindow; }
+    public Duration getLoginLockout() { return loginLockout; }
+    public void setLoginLockout(Duration loginLockout) { this.loginLockout = loginLockout; }
+    public Duration getCaptchaRequiredFor() { return captchaRequiredFor; }
+    public void setCaptchaRequiredFor(Duration captchaRequiredFor) { this.captchaRequiredFor = captchaRequiredFor; }
+
     /** Origins allowed to call the API with credentials (local dev). */
     private List<String> corsAllowedOrigins = List.of();
 
