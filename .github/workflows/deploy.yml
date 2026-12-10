@@ -49,9 +49,18 @@ jobs:
               exit 1
             fi
             # Write auth secrets from GitHub Secrets into the server's .env
+            # Trim stray spaces / new lines picked up while pasting the secrets
+            trim() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+            JWT_SECRET=$(trim "$JWT_SECRET")
+            ADMIN_EMAIL=$(trim "$ADMIN_EMAIL")
+            ADMIN_PASSWORD=$(trim "$ADMIN_PASSWORD")
+            case "$JWT_SECRET$ADMIN_EMAIL$ADMIN_PASSWORD" in
+              *\'*) echo "Secrets must not contain a single quote ('). Old version is still running."; exit 1 ;;
+            esac
             touch .env
             sed -i '/^JWT_SECRET=/d;/^ADMIN_EMAIL=/d;/^ADMIN_PASSWORD=/d' .env
-            printf 'JWT_SECRET=%s\nADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\n' "$JWT_SECRET" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" >> .env
+            # Single quotes: Docker Compose keeps the value literal ($ is not treated as a variable)
+            printf "JWT_SECRET='%s'\nADMIN_EMAIL='%s'\nADMIN_PASSWORD='%s'\n" "$JWT_SECRET" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" >> .env
             git pull origin main
             docker compose up -d --build
             docker compose restart nginx
