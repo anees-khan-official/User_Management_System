@@ -60,6 +60,8 @@ jobs:
             # Single quotes: Docker Compose keeps the value literal ($ is not treated as a variable)
             printf "JWT_SECRET='%s'\nADMIN_EMAIL='%s'\nADMIN_PASSWORD='%s'\n" "$JWT_SECRET" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" >> .env
             git pull origin main
+            # Validate the new nginx config before applying it (stops here if broken; old site keeps running)
+            docker compose run --rm --no-deps -T nginx nginx -t
             docker compose up -d --build
             docker compose restart nginx
             echo "Waiting for app to become healthy..."

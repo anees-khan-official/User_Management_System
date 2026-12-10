@@ -8,7 +8,12 @@ import java.time.Instant;
  * Only the SHA-256 hash of the token is stored, never the token itself.
  */
 @Entity
-@Table(name = "refresh_tokens")
+@Table(name = "refresh_tokens", indexes = {
+        // revoke-all-for-account (logout everywhere / token reuse)
+        @Index(name = "idx_refresh_tokens_account", columnList = "account_id"),
+        // hourly cleanup of expired tokens
+        @Index(name = "idx_refresh_tokens_expires", columnList = "expires_at")
+})
 public class RefreshToken {
 
     @Id

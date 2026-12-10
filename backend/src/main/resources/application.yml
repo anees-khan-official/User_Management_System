@@ -4,6 +4,16 @@ server:
   # internal proxy, so the app knows the real https:// origin. Without this,
   # browser requests (Origin: https://...) are rejected as "Invalid CORS request".
   forward-headers-strategy: native
+  # Load: ~1000 concurrent users. Requests are short (JWT check is CPU-only,
+  # DB queries are by indexed keys), so 200 worker threads are plenty.
+  tomcat:
+    threads:
+      max: ${TOMCAT_MAX_THREADS:200}
+      min-spare: 20
+    accept-count: 500
+    max-connections: 10000
+    connection-timeout: 20s
+    keep-alive-timeout: 60s
 
 spring:
   datasource:
@@ -14,13 +24,21 @@ spring:
     hikari:
       initialization-fail-timeout: -1
       connection-timeout: 3000
+      # Default was 10. Postgres allows 100 connections, so 30 is safe.
+      maximum-pool-size: ${DB_POOL_SIZE:30}
+      minimum-idle: 10
   jpa:
+    # Release the DB connection as soon as the service method ends
+    # (default "true" keeps it for the whole HTTP request).
+    open-in-view: false
     hibernate:
       ddl-auto: ${DDL_AUTO:none}
     show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          batch_size: 20
 
 app:
   name: User Management System

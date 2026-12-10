@@ -15,6 +15,9 @@ WORKDIR /app
 COPY --from=build /build/target/app.war app.war
 USER app
 ENV SERVER_PORT=8081
+# JVM: use up to half of the machine's RAM (Postgres + nginx share the VM),
+# G1 garbage collector for short pauses under load.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=25 -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8081
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD wget -qO- http://localhost:8081/health || exit 1
