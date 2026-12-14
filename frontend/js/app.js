@@ -426,12 +426,19 @@ $('#addUserForm').addEventListener('submit', async (e) => {
   const name = $('#inputName').value.trim();
   const email = $('#inputEmail').value.trim();
   const ageRaw = $('#inputAge').value.trim();
+  const password = $('#inputPassword') ? $('#inputPassword').value : '';
   const { valid, errors, age } = validateUserInput(name, email, ageRaw);
+
+  if ($('#errPassword')) $('#errPassword').textContent = '';
 
   if (!valid) {
     if (errors.name) $('#errName').textContent = errors.name;
     if (errors.email) $('#errEmail').textContent = errors.email;
     if (errors.age) $('#errAge').textContent = errors.age;
+    return;
+  }
+  if (!password || password.length < 6) {
+    if ($('#errPassword')) $('#errPassword').textContent = '✕ Password must be at least 6 characters';
     return;
   }
 
@@ -447,6 +454,14 @@ $('#addUserForm').addEventListener('submit', async (e) => {
     });
 
     if (r.ok) {
+      // Also register login credentials for this user without altering Admin session
+      try {
+        await fetch(API_BASE + '/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email: email.toLowerCase(), password })
+        });
+      } catch {}
       toast('User created successfully');
       resetUserForm();
       showPage('users');
@@ -784,6 +799,9 @@ function enterUserPanel(userObj) {
   $('#errUpAge').textContent = '';
   $('#upApiError').classList.add('hidden');
   $('#upApiSuccess').classList.add('hidden');
+  resetUserPanelFormMode();
+  renderUserSavedCard(null);
+  loadCurrentUserSavedRecord();
 }
 
 /* Open the right screen for the signed-in account's role */
@@ -803,6 +821,7 @@ function showLoginScreen() {
   $('#userPanel').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
   $('#userLoginForm').reset();
+  showCaptcha();
   $('#userSignupForm').reset();
   if (typeof showUserPage === 'function') showUserPage('details');
   switchAuthTab('user-login');
@@ -960,15 +979,14 @@ $('#userLoginForm').addEventListener('submit', async (e) => {
   const btn = $('#userLoginForm button[type="submit"]');
   const r = await submitAuth('/api/auth/login', payload, errEl, btn, 'Signing in…');
   if (r.ok) {
-    hideCaptcha();
     enterByRole();
     toast(currentAccount.role === 'ADMIN' ? 'Signed in as Admin' : 'Signed in');
     return;
   }
   if (r.handled) return;
 
-  // Any failure uses up the CAPTCHA, so show a fresh one when the server asks for it
-  if (r.body?.captchaRequired) showCaptcha();
+  // Always refresh CAPTCHA on failed login so 1st-attempt captcha stays ready
+  showCaptcha();
 
   if (r.status === 429) {
     startLockCountdown(r.body?.retryAfterSeconds || 60, errEl, btn);
@@ -979,7 +997,70 @@ $('#userLoginForm').addEventListener('submit', async (e) => {
   $('#userLoginPassword').focus();
 });
 
-/* Restricted User Panel Save (Name, Email, Age -> POST /api/users) */
+/* Restricted User Panel Save & Edit (Name, Email, Age -> POST/PUT /api/users) */
+let userSavedRecord = null;
+let userEditingId = null;
+
+function renderUserSavedCard(record) {
+  const card = $('#userSavedCard');
+  const details = $('#userSavedDetails');
+  if (!card || !details) return;
+  if (!record) {
+    card.classList.add('hidden');
+    details.innerHTML = '';
+    return;
+  }
+  userSavedRecord = record;
+  details.innerHTML = `
+    <div class="detail-item"><span class="detail-label">ID</span><span class="detail-val">#${esc(record.id)}</span></div>
+    <div class="detail-item"><span class="detail-label">Full Name</span><span class="detail-val">${esc(record.name)}</span></div>
+    <div class="detail-item"><span class="detail-label">Email</span><span class="detail-val">${esc(record.email)}</span></div>
+    <div class="detail-item"><span class="detail-label">Age</span><span class="detail-val">${esc(record.age)}</span></div>
+  `;
+  card.classList.remove('hidden');
+}
+
+async function loadCurrentUserSavedRecord() {
+  if (!currentAccount?.email) return;
+  try {
+    const r = await usersApi();
+    if (r.ok && Array.isArray(r.body)) {
+      const match = r.body.find(u => (u.email || '').toLowerCase() === currentAccount.email.toLowerCase());
+      renderUserSavedCard(match || null);
+    }
+  } catch {}
+}
+
+function resetUserPanelFormMode() {
+  userEditingId = null;
+  $('#upSaveBtn').textContent = 'Save';
+  if ($('#upCancelEditBtn')) $('#upCancelEditBtn').classList.add('hidden');
+}
+
+if ($('#upEditBtn')) {
+  $('#upEditBtn').addEventListener('click', () => {
+    if (!userSavedRecord) return;
+    userEditingId = userSavedRecord.id;
+    $('#upName').value = userSavedRecord.name || '';
+    $('#upEmail').value = userSavedRecord.email || '';
+    $('#upAge').value = userSavedRecord.age ?? '';
+    $('#upSaveBtn').textContent = 'Update';
+    if ($('#upCancelEditBtn')) $('#upCancelEditBtn').classList.remove('hidden');
+    $('#upApiError').classList.add('hidden');
+    $('#upApiSuccess').classList.add('hidden');
+    $('#upName').focus();
+  });
+}
+
+if ($('#upCancelEditBtn')) {
+  $('#upCancelEditBtn').addEventListener('click', () => {
+    resetUserPanelFormMode();
+    $('#upName').value = currentAccount?.name || '';
+    $('#upEmail').value = currentAccount?.email || '';
+    $('#upAge').value = '';
+  });
+}
+
 $('#userPanelForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('#errUpName').textContent = '';
@@ -1000,22 +1081,27 @@ $('#userPanelForm').addEventListener('submit', async (e) => {
     return;
   }
 
+  const isUpdate = Boolean(userEditingId);
   const btn = $('#upSaveBtn');
   btn.disabled = true;
-  btn.textContent = 'Saving…';
+  btn.textContent = isUpdate ? 'Updating…' : 'Saving…';
 
   try {
-    const r = await usersApi('', {
-      method: 'POST',
+    const r = await usersApi(isUpdate ? '/' + encodeURIComponent(userEditingId) : '', {
+      method: isUpdate ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, age })
     });
 
     if (r.ok) {
-      $('#upApiSuccess').textContent = '✓ Your details have been saved successfully.';
+      renderUserSavedCard(r.body);
+      resetUserPanelFormMode();
+      $('#upApiSuccess').textContent = isUpdate
+        ? '✓ Your details have been updated.'
+        : '✓ Your details have been saved successfully.';
       $('#upApiSuccess').classList.remove('hidden');
       $('#upAge').value = '';
-      toast('Details saved successfully');
+      toast(isUpdate ? 'Details updated' : 'Details saved successfully');
     } else if (r.status === 409) {
       $('#errUpEmail').textContent = '✕ ' + (r.body?.message || 'Email already exists');
       toast('Email already exists', true);
@@ -1030,7 +1116,7 @@ $('#userPanelForm').addEventListener('submit', async (e) => {
     toast('API is unreachable', true);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Save';
+    btn.textContent = userEditingId ? 'Update' : 'Save';
   }
 });
 
@@ -1073,5 +1159,6 @@ if ($('#userNavLogoutBtn')) $('#userNavLogoutBtn').addEventListener('click', log
     $('#appShell').classList.add('hidden');
     $('#userPanel').classList.add('hidden');
     switchAuthTab('user-login');
+    showCaptcha();
   }
 })();

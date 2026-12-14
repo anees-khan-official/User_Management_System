@@ -37,8 +37,8 @@
           <label for="userLoginPassword">Password</label>
           <input type="password" id="userLoginPassword" placeholder="Enter your password" autocomplete="current-password" required>
         </div>
-        <!-- CAPTCHA: shown only after a failed login attempt -->
-        <div class="field captcha-field hidden" id="captchaBox">
+        <!-- CAPTCHA: always visible from 1st login attempt -->
+        <div class="field captcha-field" id="captchaBox">
           <label for="captchaAnswer">Security Check</label>
           <div class="captcha-row">
             <img id="captchaImage" class="captcha-img" alt="CAPTCHA image">
@@ -120,8 +120,19 @@
 
           <div class="form-actions">
             <button type="submit" class="btn btn-primary" id="upSaveBtn">Save</button>
+            <button type="button" class="btn btn-secondary hidden" id="upCancelEditBtn">Cancel</button>
           </div>
         </form>
+      </div>
+
+      <div class="panel user-saved-card hidden" id="userSavedCard">
+        <div class="panel-header">
+          <h3 class="panel-title">Your Saved Data</h3>
+          <button type="button" class="btn btn-secondary btn-sm" id="upEditBtn">Edit</button>
+        </div>
+        <div class="modal-body">
+          <div class="detail-list" id="userSavedDetails"></div>
+        </div>
       </div>
       </section>
 
@@ -391,6 +402,12 @@
                 <span class="field-error" id="errAge"></span>
               </div>
 
+              <div class="field">
+                <label for="inputPassword">Login Password</label>
+                <input type="password" id="inputPassword" placeholder="Set user login password (min 6 chars)" autocomplete="new-password" required>
+                <span class="field-error" id="errPassword"></span>
+              </div>
+
               <div class="form-banner hidden" id="formApiError"></div>
 
               <div class="form-actions">
@@ -539,7 +556,7 @@
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="js/app.js?v=13"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 
 </html>
