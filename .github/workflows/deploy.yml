@@ -66,7 +66,7 @@ jobs:
             docker compose restart nginx
             echo "Waiting for app to become healthy..."
             for i in $(seq 1 30); do
-              if curl -fsS http://localhost/health; then
+              if curl -fsS -H "Host: usermanagementsystem.koreacentral.cloudapp.azure.com" http://localhost/health || curl -fsS -k https://usermanagementsystem.koreacentral.cloudapp.azure.com/health; then
                 echo ""
                 echo "Deployment successful"
                 exit 0
