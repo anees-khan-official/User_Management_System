@@ -1037,19 +1037,22 @@ function resetUserPanelFormMode() {
   if ($('#upCancelEditBtn')) $('#upCancelEditBtn').classList.add('hidden');
 }
 
+function openUserEditMode() {
+  if (!userSavedRecord) return;
+  userEditingId = userSavedRecord.id;
+  $('#upName').value = userSavedRecord.name || '';
+  $('#upEmail').value = userSavedRecord.email || '';
+  $('#upAge').value = userSavedRecord.age ?? '';
+  if ($('#upPassword')) $('#upPassword').value = '';
+  $('#upSaveBtn').textContent = 'Update';
+  if ($('#upCancelEditBtn')) $('#upCancelEditBtn').classList.remove('hidden');
+  $('#upApiError').classList.add('hidden');
+  $('#upApiSuccess').classList.add('hidden');
+  $('#upName').focus();
+}
+
 if ($('#upEditBtn')) {
-  $('#upEditBtn').addEventListener('click', () => {
-    if (!userSavedRecord) return;
-    userEditingId = userSavedRecord.id;
-    $('#upName').value = userSavedRecord.name || '';
-    $('#upEmail').value = userSavedRecord.email || '';
-    $('#upAge').value = userSavedRecord.age ?? '';
-    $('#upSaveBtn').textContent = 'Update';
-    if ($('#upCancelEditBtn')) $('#upCancelEditBtn').classList.remove('hidden');
-    $('#upApiError').classList.add('hidden');
-    $('#upApiSuccess').classList.add('hidden');
-    $('#upName').focus();
-  });
+  $('#upEditBtn').addEventListener('click', openUserEditMode);
 }
 
 if ($('#upCancelEditBtn')) {
@@ -1146,7 +1149,13 @@ $$('.user-nav-item[data-upage]').forEach(btn => {
   btn.addEventListener('click', () => showUserPage(btn.dataset.upage));
 });
 $$('[data-user-goto]').forEach(btn => {
-  btn.addEventListener('click', () => showUserPage(btn.dataset.userGoto));
+  btn.addEventListener('click', async () => {
+    showUserPage(btn.dataset.userGoto);
+    if (btn.dataset.userGoto === 'details') {
+      await loadCurrentUserSavedRecord();
+      openUserEditMode();
+    }
+  });
 });
 if ($('#userNavLogoutBtn')) $('#userNavLogoutBtn').addEventListener('click', logoutAll);
 
