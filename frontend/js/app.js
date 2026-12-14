@@ -895,8 +895,17 @@ $('#userSignupForm').addEventListener('submit', async (e) => {
   const btn = $('#userSignupForm button[type="submit"]');
   const r = await submitAuth('/api/auth/signup', { name, email, password }, errEl, btn, 'Creating…');
   if (r.ok) {
-    enterByRole();
-    toast('Account created & signed in');
+    accessToken = null;
+    currentAccount = null;
+    $('#userSignupForm').reset();
+    switchAuthTab('user-login');
+    $('#userLoginEmail').value = email;
+    $('#userLoginPassword').value = '';
+    showCaptcha();
+    const loginErr = $('#userLoginError');
+    loginErr.textContent = '✓ User account created successfully. Please sign in.';
+    loginErr.classList.remove('hidden');
+    toast('User account created successfully');
   } else if (!r.handled) {
     showAuthError(errEl, r.status === 409
       ? 'An account with this email already exists.'
@@ -1090,21 +1099,40 @@ $('#userPanelForm').addEventListener('submit', async (e) => {
   btn.textContent = isUpdate ? 'Updating…' : 'Saving…';
 
   try {
-    const r = await usersApi(isUpdate ? '/' + encodeURIComponent(userEditingId) : '', {
+    let r = await usersApi(isUpdate ? '/' + encodeURIComponent(userEditingId) : '', {
       method: isUpdate ? 'PUT' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, age })
     });
 
+    // If user already has a record in DB (409 on POST), automatically update their existing record
+    if (!isUpdate && r.status === 409) {
+      const listRes = await usersApi();
+      if (listRes.ok && Array.isArray(listRes.body)) {
+        const ownEmail = (currentAccount?.email || email).toLowerCase();
+        const existing = listRes.body.find(u =>
+          (u.email || '').toLowerCase() === ownEmail ||
+          (u.email || '').toLowerCase() === email.toLowerCase()
+        );
+        if (existing) {
+          r = await usersApi('/' + encodeURIComponent(existing.id), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, age })
+          });
+        }
+      }
+    }
+
     if (r.ok) {
       renderUserSavedCard(r.body);
       resetUserPanelFormMode();
-      $('#upApiSuccess').textContent = isUpdate
-        ? '✓ Your details have been updated.'
+      $('#upApiSuccess').textContent = (isUpdate || r.body?.id)
+        ? '✓ Your details have been saved and updated.'
         : '✓ Your details have been saved successfully.';
       $('#upApiSuccess').classList.remove('hidden');
       $('#upAge').value = '';
-      toast(isUpdate ? 'Details updated' : 'Details saved successfully');
+      toast('Details saved & updated');
     } else if (r.status === 409) {
       $('#errUpEmail').textContent = '✕ ' + (r.body?.message || 'Email already exists');
       toast('Email already exists', true);

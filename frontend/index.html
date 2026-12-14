@@ -12,7 +12,8 @@
 <body>
   <!-- ───── Auth Screen (Single Login for Admin & User / Create Account) ───── -->
   <div class="login-screen" id="loginScreen">
-    <button class="icon-btn login-theme-btn" id="loginThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
+    <button class="icon-btn login-theme-btn" id="loginThemeToggle" aria-label="Toggle dark mode"
+      title="Toggle Dark / Light Mode">☽</button>
     <div class="login-card panel">
       <div class="login-header">
         <img src="assets/logo.png" alt="User Management System Logo" class="brand-logo login-logo">
@@ -35,16 +36,19 @@
         </div>
         <div class="field">
           <label for="userLoginPassword">Password</label>
-          <input type="password" id="userLoginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+          <input type="password" id="userLoginPassword" placeholder="Enter your password"
+            autocomplete="current-password" required>
         </div>
         <!-- CAPTCHA: always visible from 1st login attempt -->
         <div class="field captcha-field" id="captchaBox">
           <label for="captchaAnswer">Security Check</label>
           <div class="captcha-row">
             <img id="captchaImage" class="captcha-img" alt="CAPTCHA image">
-            <button type="button" class="btn btn-secondary btn-sm captcha-refresh" id="captchaRefreshBtn" title="Get a new image" aria-label="Get a new CAPTCHA image">↻</button>
+            <button type="button" class="btn btn-secondary btn-sm captcha-refresh" id="captchaRefreshBtn"
+              title="Get a new image" aria-label="Get a new CAPTCHA image">↻</button>
           </div>
-          <input type="text" id="captchaAnswer" placeholder="Enter the characters above" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10">
+          <input type="text" id="captchaAnswer" placeholder="Enter the characters above" autocomplete="off"
+            autocapitalize="characters" spellcheck="false" maxlength="10">
         </div>
         <div class="form-banner hidden" id="userLoginError"></div>
         <button type="submit" class="btn btn-primary login-submit-btn">Sign In</button>
@@ -58,11 +62,13 @@
         </div>
         <div class="field">
           <label for="signupEmail">Email Address</label>
-          <input type="email" id="signupEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="email" required>
+          <input type="email" id="signupEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="email"
+            required>
         </div>
         <div class="field">
           <label for="signupPassword">Password</label>
-          <input type="password" id="signupPassword" placeholder="Create a password (min 6 chars)" autocomplete="new-password" required>
+          <input type="password" id="signupPassword" placeholder="Create a password (min 6 chars)"
+            autocomplete="new-password" required>
         </div>
         <div class="form-banner hidden" id="userSignupError"></div>
         <button type="submit" class="btn btn-primary login-submit-btn">Create Account</button>
@@ -81,65 +87,68 @@
         </div>
       </div>
       <div class="topbar-right">
-        <button class="icon-btn" id="userThemeToggle" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">☽</button>
+        <button class="icon-btn" id="userThemeToggle" aria-label="Toggle dark mode"
+          title="Toggle Dark / Light Mode">☽</button>
         <button class="btn btn-secondary btn-sm" id="userLogoutBtn" type="button">Logout</button>
       </div>
     </header>
 
     <main class="user-panel-main">
       <section class="user-page active" id="upage-details">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">Your Details</h2>
-          <p class="section-subtitle">Enter your name, email, and age to save your record.</p>
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Your Details</h2>
+            <p class="section-subtitle">Enter your name, email, and age to save your record.</p>
+          </div>
         </div>
-      </div>
 
-      <div class="panel form-card user-form-card">
-        <form id="userPanelForm" novalidate>
-          <div class="field">
-            <label for="upName">Full Name</label>
-            <input type="text" id="upName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off" required>
-            <span class="field-error" id="errUpName"></span>
-          </div>
+        <div class="panel form-card user-form-card">
+          <form id="userPanelForm" novalidate>
+            <div class="field">
+              <label for="upName">Full Name</label>
+              <input type="text" id="upName" placeholder="e.g. Ali Khan" maxlength="100" autocomplete="off" required>
+              <span class="field-error" id="errUpName"></span>
+            </div>
 
-          <div class="field">
-            <label for="upEmail">Email Address</label>
-            <input type="email" id="upEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off" required>
-            <span class="field-error" id="errUpEmail"></span>
-          </div>
+            <div class="field">
+              <label for="upEmail">Email Address</label>
+              <input type="email" id="upEmail" placeholder="e.g. ali@example.com" maxlength="150" autocomplete="off"
+                required>
+              <span class="field-error" id="errUpEmail"></span>
+            </div>
 
-          <div class="field">
-            <label for="upAge">Age</label>
-            <input type="number" id="upAge" placeholder="e.g. 24" min="1" max="150" autocomplete="off" required>
-            <span class="field-error" id="errUpAge"></span>
-          </div>
+            <div class="field">
+              <label for="upAge">Age</label>
+              <input type="number" id="upAge" placeholder="e.g. 24" min="1" max="150" autocomplete="off" required>
+              <span class="field-error" id="errUpAge"></span>
+            </div>
 
-          <div class="field">
-            <label for="upPassword">New Password (optional)</label>
-            <input type="password" id="upPassword" placeholder="Leave blank to keep current password" autocomplete="new-password">
-            <span class="field-error" id="errUpPassword"></span>
-          </div>
+            <div class="field">
+              <label for="upPassword">New Password (optional)</label>
+              <input type="password" id="upPassword" placeholder="Leave blank to keep current password"
+                autocomplete="new-password">
+              <span class="field-error" id="errUpPassword"></span>
+            </div>
 
-          <div class="form-banner hidden" id="upApiError"></div>
-          <div class="form-banner hidden" id="upApiSuccess"></div>
+            <div class="form-banner hidden" id="upApiError"></div>
+            <div class="form-banner hidden" id="upApiSuccess"></div>
 
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary" id="upSaveBtn">Save</button>
-            <button type="button" class="btn btn-secondary hidden" id="upCancelEditBtn">Cancel</button>
-          </div>
-        </form>
-      </div>
-
-      <div class="panel user-saved-card hidden" id="userSavedCard">
-        <div class="panel-header">
-          <h3 class="panel-title">Your Saved Data</h3>
-          <button type="button" class="btn btn-secondary btn-sm" id="upEditBtn">Edit</button>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="upSaveBtn">Save</button>
+              <button type="button" class="btn btn-secondary hidden" id="upCancelEditBtn">Cancel</button>
+            </div>
+          </form>
         </div>
-        <div class="modal-body">
-          <div class="detail-list" id="userSavedDetails"></div>
+
+        <div class="panel user-saved-card hidden" id="userSavedCard">
+          <div class="panel-header">
+            <h3 class="panel-title">Your Saved Data</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="upEditBtn">Edit</button>
+          </div>
+          <div class="modal-body">
+            <div class="detail-list" id="userSavedDetails"></div>
+          </div>
         </div>
-      </div>
       </section>
 
       <!-- User Profile -->
@@ -183,7 +192,8 @@
             <li>Press <strong>Save</strong> to submit your record.</li>
             <li>Use <strong>Logout</strong> when you are done.</li>
           </ol>
-          <p class="user-help-note">If saving fails, the server may be offline. Please try again later or contact the admin.</p>
+          <p class="user-help-note">If saving fails, the server may be offline. Please try again later or contact the
+            admin.</p>
         </div>
       </section>
     </main>
@@ -410,7 +420,8 @@
 
               <div class="field">
                 <label for="inputPassword">Login Password</label>
-                <input type="password" id="inputPassword" placeholder="Set user login password (min 6 chars)" autocomplete="new-password" required>
+                <input type="password" id="inputPassword" placeholder="Set user login password (min 6 chars)"
+                  autocomplete="new-password" required>
                 <span class="field-error" id="errPassword"></span>
               </div>
 
@@ -562,7 +573,7 @@
   <!-- Toast Notifications -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="js/app.js?v=15"></script>
+  <script src="js/app.js?v=16"></script>
 </body>
 
 </html>
