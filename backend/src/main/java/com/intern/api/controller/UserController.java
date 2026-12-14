@@ -6,6 +6,7 @@ import com.intern.api.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,6 +31,16 @@ public class UserController {
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody UserRequest request) {
         UserResponse created = userService.createUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @GetMapping("/me")
+    public UserResponse getMyProfile(Authentication authentication) {
+        return userService.getMyProfile(authentication.getName());
+    }
+
+    @PutMapping("/me")
+    public UserResponse saveOrUpdateMyProfile(Authentication authentication, @Valid @RequestBody UserRequest request) {
+        return userService.saveOrUpdateMyProfile(authentication.getName(), request);
     }
 
     @GetMapping("/{id}")

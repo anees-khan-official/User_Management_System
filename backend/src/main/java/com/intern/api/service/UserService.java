@@ -55,6 +55,20 @@ public class UserService {
         return UserResponse.fromEntity(updated);
     }
 
+    public UserResponse getMyProfile(String authEmail) {
+        String normalized = authEmail.trim().toLowerCase();
+        User user = userRepository.findByEmail(normalized)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + normalized));
+        return UserResponse.fromEntity(user);
+    }
+
+    public UserResponse saveOrUpdateMyProfile(String authEmail, UserRequest request) {
+        String normalizedAuth = authEmail.trim().toLowerCase();
+        return userRepository.findByEmail(normalizedAuth)
+                .map(existing -> updateUser(existing.getId(), request))
+                .orElseGet(() -> createUser(request));
+    }
+
     public void deleteUser(Long id) {
         if (!userRepository.existsById(id)) {
             throw new ResourceNotFoundException("User not found with id: " + id);

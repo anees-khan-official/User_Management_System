@@ -1032,10 +1032,9 @@ function renderUserSavedCard(record) {
 async function loadCurrentUserSavedRecord() {
   if (!currentAccount?.email) return;
   try {
-    const r = await usersApi();
-    if (r.ok && Array.isArray(r.body)) {
-      const match = r.body.find(u => (u.email || '').toLowerCase() === currentAccount.email.toLowerCase());
-      renderUserSavedCard(match || null);
+    const r = await api('/api/users/me');
+    if (r.ok && r.body) {
+      renderUserSavedCard(r.body);
     }
   } catch {}
 }
@@ -1099,37 +1098,20 @@ $('#userPanelForm').addEventListener('submit', async (e) => {
   btn.textContent = isUpdate ? 'Updating…' : 'Saving…';
 
   try {
-    let r = await usersApi(isUpdate ? '/' + encodeURIComponent(userEditingId) : '', {
-      method: isUpdate ? 'PUT' : 'POST',
+    const r = await api('/api/users/me', {
+      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, age })
     });
 
-    // If user already has a record in DB (409 on POST), automatically update their existing record
-    if (!isUpdate && r.status === 409) {
-      const listRes = await usersApi();
-      if (listRes.ok && Array.isArray(listRes.body)) {
-        const ownEmail = (currentAccount?.email || email).toLowerCase();
-        const existing = listRes.body.find(u =>
-          (u.email || '').toLowerCase() === ownEmail ||
-          (u.email || '').toLowerCase() === email.toLowerCase()
-        );
-        if (existing) {
-          r = await usersApi('/' + encodeURIComponent(existing.id), {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, age })
-          });
-        }
-      }
-    }
-
     if (r.ok) {
+      if (currentAccount && r.body?.email) {
+        currentAccount.email = r.body.email;
+        currentAccount.name = r.body.name || currentAccount.name;
+      }
       renderUserSavedCard(r.body);
       resetUserPanelFormMode();
-      $('#upApiSuccess').textContent = (isUpdate || r.body?.id)
-        ? '✓ Your details have been saved and updated.'
-        : '✓ Your details have been saved successfully.';
+      $('#upApiSuccess').textContent = '✓ Your details have been saved and updated.';
       $('#upApiSuccess').classList.remove('hidden');
       $('#upAge').value = '';
       toast('Details saved & updated');
