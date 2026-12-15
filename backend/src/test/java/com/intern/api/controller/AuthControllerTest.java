@@ -228,18 +228,18 @@ class AuthControllerTest {
 
     @Test
     void protectedEndpoint_withoutToken_returns401() throws Exception {
-        mockMvc.perform(get("/api/users/1")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/users/1")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void listUsers_withoutToken_returns200() throws Exception {
-        mockMvc.perform(get("/api/users")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/users")).andExpect(status().isOk());
     }
 
     @Test
     void createUser_withoutToken_returns401() throws Exception {
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/api/v1/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Ali Khan\",\"email\":\"ali@test.com\",\"age\":24}"))
                 .andExpect(status().isUnauthorized());
@@ -247,7 +247,7 @@ class AuthControllerTest {
 
     @Test
     void protectedEndpoint_withGarbageToken_returns401() throws Exception {
-        mockMvc.perform(get("/api/users/1").header("Authorization", "Bearer not.a.jwt"))
+        mockMvc.perform(get("/api/v1/users/1").header("Authorization", "Bearer not.a.jwt"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -261,7 +261,7 @@ class AuthControllerTest {
                 .expiration(new Date(System.currentTimeMillis() - 60_000))
                 .signWith(Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8)))
                 .compact();
-        mockMvc.perform(get("/api/users/1").header("Authorization", "Bearer " + expired))
+        mockMvc.perform(get("/api/v1/users/1").header("Authorization", "Bearer " + expired))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -275,14 +275,14 @@ class AuthControllerTest {
                 .signWith(Keys.hmacShaKeyFor("another-secret-key-that-is-32-chars-or-more!"
                         .getBytes(StandardCharsets.UTF_8)))
                 .compact();
-        mockMvc.perform(get("/api/users/1").header("Authorization", "Bearer " + forged))
+        mockMvc.perform(get("/api/v1/users/1").header("Authorization", "Bearer " + forged))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void admin_canListUsers_andReadInfo() throws Exception {
         String token = accessToken(login(ADMIN_EMAIL, ADMIN_PASS));
-        mockMvc.perform(get("/api/users").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/users").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/info").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
@@ -292,15 +292,15 @@ class AuthControllerTest {
     void user_canSaveOwnDetails_butCannotUseAdminEndpoints() throws Exception {
         String token = accessToken(signup("Ali Khan", "ali@test.com", "secret123"));
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/api/v1/users")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Ali Khan\",\"email\":\"ali@test.com\",\"age\":24}"))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/users/1").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/users/1").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(delete("/api/users/1").header("Authorization", "Bearer " + token))
+        mockMvc.perform(delete("/api/v1/users/1").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/info").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());

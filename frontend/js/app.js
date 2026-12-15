@@ -113,7 +113,7 @@ async function resolveUsersPath() {
   } catch {
     // fallback below
   }
-  USERS_PATH = '/api/users';
+  USERS_PATH = '/api/v1/users';
   return USERS_PATH;
 }
 
@@ -1006,7 +1006,7 @@ $('#userLoginForm').addEventListener('submit', async (e) => {
   $('#userLoginPassword').focus();
 });
 
-/* Restricted User Panel Save & Edit (Name, Email, Age -> POST/PUT /api/users) */
+/* Restricted User Panel Save & Edit (Name, Email, Age -> POST/PUT /api/v1/users) */
 let userSavedRecord = null;
 let userEditingId = null;
 
@@ -1032,7 +1032,7 @@ function renderUserSavedCard(record) {
 async function loadCurrentUserSavedRecord() {
   if (!currentAccount?.email) return;
   try {
-    const r = await api('/api/users/me');
+    const r = await api('/api/v1/users/me');
     if (r.ok && r.body) {
       renderUserSavedCard(r.body);
     }
@@ -1098,7 +1098,7 @@ $('#userPanelForm').addEventListener('submit', async (e) => {
   btn.textContent = isUpdate ? 'Updating…' : 'Saving…';
 
   try {
-    const r = await api('/api/users/me', {
+    const r = await api('/api/v1/users/me', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, age })
