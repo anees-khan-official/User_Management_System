@@ -46,6 +46,8 @@ public class SecurityConfig {
                         "/api/auth/refresh", "/api/auth/logout").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/captcha").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
+                // Public: list of users (GET only). GET /api/users/{id} stays protected.
+                .requestMatchers(HttpMethod.GET, "/api/users").permitAll()
                 // Users (and admin) may submit and manage their own details
                 .requestMatchers(HttpMethod.POST, "/api/users").hasAnyRole("USER", "ADMIN")
                 .requestMatchers("/api/users/me").hasAnyRole("USER", "ADMIN")
