@@ -62,3 +62,10 @@ app:
     login-lockout: ${LOGIN_LOCKOUT:PT1M}
     captcha-required-for: ${CAPTCHA_REQUIRED_FOR:PT15M}
     cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+
+springdoc:
+  # Set SWAGGER_ENABLED=false in .env to switch Swagger off (production)
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}

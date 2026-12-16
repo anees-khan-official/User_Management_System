@@ -45,6 +45,8 @@ public class SecurityConfig {
                         "/api/auth/signup", "/api/auth/login",
                         "/api/auth/refresh", "/api/auth/logout").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/captcha").permitAll()
+                // Swagger / OpenAPI docs (disable in production with SWAGGER_ENABLED=false)
+                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
                 // Public: list of users (GET only). GET /api/v1/users/{id} stays protected.
                 .requestMatchers(HttpMethod.GET, "/api/v1/users").permitAll()
